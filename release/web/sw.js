@@ -22,7 +22,7 @@
  * those are cache-first and filled on demand rather than up front: precaching
  * 12.5 MB of stroke data on install would make the first launch unusable.
  */
-const CACHE = "hskker-d12cbfd4213b";
+const CACHE = "hskker-8d643cbfede8";
 /* tools/build.mjs replaces __BUILD__ with a hash of everything it ships.
    Running from app/ directly, that substitution has not happened — so the
    cache name would be the same string for every edit, and the worker would
@@ -32,9 +32,14 @@ const STAMPED = !CACHE.includes("__BUILD__");
 const SHELL = "./index.html";
 const CODE = ["./index.html", "./styles.css", "./js/profile.js", "./js/core.js", "./js/store.js",
               "./js/study.js", "./js/browse.js", "./js/tree.js", "./js/learning.js", "./js/quests.js", "./js/radicals.js", "./js/navigation.js", "./js/epub.js",
-              "./js/web-engine.js", "./js/segment.js", "./js/reader.js", "./js/settings.js",
+              "./js/web-engine.js", "./js/segment.js", "./js/reader.js", "./js/test.js", "./js/settings.js",
               "./js/boot.js", "./js/native.js", "./vendor/hanzi-writer.min.js",
-              "./themes/skins.css", "./themes/themes.js"];
+              "./themes/skins.css", "./themes/themes.js",
+              /* The Test tab's code and stylesheet, which the page loads only
+                 when the tab opens (js/test.js) — the same build as the rest. */
+              "./test.css", "./js/test/exam-standards.js", "./js/test/exam-model.js",
+              "./js/test/progress.js", "./js/test/exam-booklet.js", "./js/test/answer-sheet.js",
+              "./js/test/paper-viewer.js", "./js/test/logbook.js", "./js/test/exam.js"];
 const ASSETS = CODE.concat(["./manifest.webmanifest", "./icons/icon-192.png",
                             "./icons/icon-512.png", "./icons/icon-maskable.png",
                             "./icons/favicon.ico", "./icons/favicon-16.png",
@@ -88,9 +93,15 @@ self.addEventListener("activate", e => {
 
 /* The syllabus and the stroke shards are .js too, so "is this ours" is asked
    about them first — otherwise a data file would be taken for code. Stroke
-   shards live under data/strokes/, so one prefix covers both. */
+   shards live under data/strokes/, so one prefix covers both; the mock test
+   papers and their pictures live under tests/. */
 const isData = url => url.origin === self.location.origin
-  && url.pathname.includes("/data/");
+  && (url.pathname.includes("/data/") || url.pathname.includes("/tests/"));
+
+/* The mock test recordings run to several megabytes each and are played by
+   ranges; the guide is a PDF. Neither is copied into the cache: the browser
+   asks the network for them as it would with no worker at all. */
+const isMedia = url => /\.(?:webm|mp3|pdf)$/i.test(url.pathname);
 
 /* Is this one of our own code files? Compared by path, so the ?v= the build
    puts on each one does not change the answer. */
@@ -126,6 +137,7 @@ self.addEventListener("fetch", e => {
   /* Other sites' requests go straight to the network, untouched — Google
      Translate among them — except Google Fonts, which are kept below. */
   if(url.origin !== self.location.origin && !url.hostname.startsWith("fonts.g")) return;
+  if(isMedia(url)) return;
 
   // During an update an older worker can still control a newly loaded page.
   // Never substitute its cached code/data for an explicitly different build.

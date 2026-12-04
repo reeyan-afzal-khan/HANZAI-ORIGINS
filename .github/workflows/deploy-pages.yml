@@ -4,8 +4,12 @@
 # There is no Jekyll step. The app is plain static files, and Jekyll would only
 # copy them (and, run over the repository root, it turned README.md into the
 # home page). The build is Node with no npm install, since the scripts it runs
-# use only Node's own modules: tools/build.mjs stamps release/web/ in place,
-# with the service worker stamped (see tools/build.mjs).
+# use only Node's own modules: tools/check-papers.mjs checks the Test tab's
+# mock test library, and tools/build.mjs stamps release/web/ in place, with the
+# service worker stamped (see tools/build.mjs).
+#
+# The site is about 1.4 GB, nearly all of it the mock tests' recordings
+# (release/web/tests/listening/). The Android app reads them from here.
 name: Deploy HANZAI-ORIGINS to GitHub Pages
 
 on:
@@ -41,8 +45,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check the mock test library
+        run: node tools/check-papers.mjs
       - name: Build the site
         run: node tools/build.mjs
+      # The paper format notes are for whoever edits the papers, not part of the site.
+      - name: Leave out the notes
+        run: |
+          find release/web/tests -name README.md -delete
+          du -sh release/web
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

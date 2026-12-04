@@ -142,6 +142,10 @@ async function deleteProfile(id){
   const db = id === P_LEGACY ? "hskker" : `hskker-${id}`;
   const key = id === P_LEGACY ? "hskker.v1" : `hskker.v1.${id}`;
   try{ localStorage.removeItem(key); }catch(e){}
+  /* The Test tab's logbook and exam settings (test.js names them the same way). */
+  for(const base of ["hsk-logbook.entries.v1", "hsk-logbook.exam.v1"]){
+    try{ localStorage.removeItem(id === P_LEGACY ? base : `${base}.${id}`); }catch(e){}
+  }
   try{
     await new Promise(res => {
       const req = indexedDB.deleteDatabase(db);

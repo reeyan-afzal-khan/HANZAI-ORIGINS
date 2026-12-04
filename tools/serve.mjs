@@ -5,6 +5,9 @@
  * `npx serve`: a dev command that needs the network to start is a dev command
  * that fails on a train.
  *
+ * Byte ranges are served, as a static host does: the mock test recordings are
+ * long, and a browser plays (and seeks) one by asking for parts of it.
+ *
  *   node tools/serve.mjs [dir] [port]
  */
 import { createServer } from "node:http";
@@ -20,13 +23,30 @@ const TYPES = {
   ".mjs":"text/javascript; charset=utf-8", ".wasm":"application/wasm",
   ".css":"text/css; charset=utf-8",   ".json":"application/json; charset=utf-8",
   ".webmanifest":"application/manifest+json", ".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg",
-  ".svg":"image/svg+xml", ".woff2":"font/woff2", ".ico":"image/x-icon",
-  ".mp3":"audio/mpeg", ".m4a":"audio/mp4", ".ogg":"audio/ogg",
-  ".wav":"audio/wav", ".aac":"audio/aac",
+  ".webp":"image/webp", ".svg":"image/svg+xml", ".woff2":"font/woff2", ".ico":"image/x-icon",
+  ".mp3":"audio/mpeg", ".m4a":"audio/mp4", ".ogg":"audio/ogg", ".webm":"audio/webm",
+  ".wav":"audio/wav", ".aac":"audio/aac", ".pdf":"application/pdf",
 };
 
+/* "bytes=start-end", "bytes=start-" or "bytes=-suffix", inside the file; null
+   for anything else, which is answered 416. */
+function byteRange(header, size){
+  const m = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
+  if(!m || size === 0 || (!m[1] && !m[2])) return null;
+  const last = size - 1;
+  if(!m[1]){
+    const suffix = Number(m[2]);
+    return Number.isSafeInteger(suffix) && suffix > 0 ? {start: Math.max(0, size - suffix), end: last} : null;
+  }
+  const start = Number(m[1]), end = m[2] ? Number(m[2]) : last;
+  if(!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > last || end < start) return null;
+  return {start, end: Math.min(end, last)};
+}
+
 createServer((req, res) => {
-  let path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  let path;
+  try{ path = decodeURIComponent(new URL(req.url, "http://x").pathname); }
+  catch{ res.writeHead(400); return res.end("bad request"); }
   if(path.endsWith("/")) path += "index.html";
   /* normalize() collapses any ../ before it can climb out of DIR — and on
      Windows it hands back a leading backslash as well, so that is stripped
@@ -47,11 +67,26 @@ createServer((req, res) => {
     return res.end(worker);
   }
 
-  res.writeHead(200, {
-    "content-type": TYPES[extname(file)] || "application/octet-stream",
+  const headers = {
+    "content-type": TYPES[extname(file).toLowerCase()] || "application/octet-stream",
     "content-length": info.size,
+    "accept-ranges": "bytes",
     // The point of running this is to see the current files, not yesterday's.
     "cache-control": "no-cache",
-  });
-  createReadStream(file).pipe(res);
+  };
+  let range;
+  if(req.headers.range && req.method === "GET"){
+    range = byteRange(req.headers.range, info.size);
+    if(!range){
+      res.writeHead(416, {...headers, "content-length": 0, "content-range": `bytes */${info.size}`});
+      return res.end();
+    }
+    headers["content-length"] = range.end - range.start + 1;
+    headers["content-range"] = `bytes ${range.start}-${range.end}/${info.size}`;
+  }
+  res.writeHead(range ? 206 : 200, headers);
+  if(req.method === "HEAD") return res.end();
+  const stream = createReadStream(file, range);
+  res.on("close", () => stream.destroy());
+  stream.on("error", () => res.destroy()).pipe(res);
 }).listen(PORT, () => console.log(`${DIR}/ → http://localhost:${PORT}`));

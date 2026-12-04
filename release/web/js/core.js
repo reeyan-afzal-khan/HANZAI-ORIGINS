@@ -15,7 +15,7 @@ const APP_VERSION = "1.28.0";
 /* Which build of it: a hash of everything shipped, stamped by tools/build.mjs
    into this, index.html and sw.js alike — the page checks it is running its
    own build's code (index.html, heal). A working copy says __BUILD__. */
-const APP_BUILD = "d12cbfd4213b";
+const APP_BUILD = "8d643cbfede8";
 const BUILT = !APP_BUILD.startsWith("__");
 
 /* The themes. Each lives as a JSON file in themes/skins/ and reaches the page
@@ -193,7 +193,8 @@ function sample(arr, n){
 }
 
 let toastTimer = 0;
-function toast(msg){
+/* ms: how long it stays up. A message worth reading twice (an error) asks for longer. */
+function toast(msg, ms = 2200){
   let el = $("#toast");
   if(!el){
     el = document.createElement("div");
@@ -204,7 +205,7 @@ function toast(msg){
   el.textContent = msg;
   el.classList.add("on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("on"), 2200);
+  toastTimer = setTimeout(() => el.classList.remove("on"), ms);
 }
 
 /* ---------------- pinyin ---------------- */
@@ -265,7 +266,8 @@ function hanziOf(simplified, traditional){
 const dataCache = new Map();
 const pendingData = new Map();
 
-/* Called by the generated files in app/data/. */
+/* Called by the generated files in data/, and by the mock test papers in
+   tests/ (js/test.js), which load the same way. */
 function HSKDATA(name, payload){
   const waiting = pendingData.get(name);
   if(waiting){ pendingData.delete(name); waiting(payload); }
@@ -273,8 +275,9 @@ function HSKDATA(name, payload){
 }
 
 /* One in-flight promise per file, so twelve views asking for the same level
-   during one paint produce one tag. */
-function loadData(name){
+   during one paint produce one tag. root is the folder the name is under; a
+   mock test paper's is the site itself, tests/ being part of its name. */
+function loadData(name, root = "./data/"){
   let hit = dataCache.get(name);
   if(hit) return hit;
 
@@ -291,7 +294,7 @@ function loadData(name){
       const el = document.createElement("script");
       /* With the build on it, so the HTTP cache cannot hand a new build last
          build's data in the minutes a host lets it keep a copy. */
-      el.src = `./data/${name}.js${BUILT ? "?v=" + APP_BUILD : ""}`;
+      el.src = `${root}${name}.js${BUILT ? "?v=" + APP_BUILD : ""}`;
       el.async = false;
       const failed = () => {
         el.remove();
@@ -300,7 +303,7 @@ function loadData(name){
         pendingData.delete(name);
         dataCache.delete(name);
         /* A script tag reports only that it failed, never why. */
-        reject(new Error(`Could not load data/${name}.js — the connection dropped, or the file is not there (npm run data makes it).`));
+        reject(new Error(`Could not load ${(root + name).replace(/^\.\//, "")}.js — the connection dropped, or the file is not there${root === "./data/" ? " (npm run data makes it)" : ""}.`));
       };
       el.onerror = failed;
       el.onload = () => { if(pendingData.has(name)) failed(); };

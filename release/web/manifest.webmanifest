@@ -1,7 +1,7 @@
 {
   "name": "HANZAI-ORIGINS",
   "short_name": "HANZAI-ORIGINS",
-  "description": "Learn to read and write Chinese characters with stroke-order practice and your own books.",
+  "description": "Learn to read and write Chinese characters with stroke-order practice, your own books and timed HSK mock tests.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -39,6 +39,10 @@
     {
       "name": "Read",
       "url": "./index.html#read"
+    },
+    {
+      "name": "Mock tests",
+      "url": "./index.html#test"
     }
   ]
 }

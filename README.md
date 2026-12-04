@@ -1,8 +1,8 @@
 ﻿# HANZAI-ORIGINS
 
-An offline app for learning to read and write Chinese characters. Start with **Characters** to explore 3,000 HSK characters, their components and stroke order, and practise writing. Use **Read** to open an EPUB or paste Chinese text, look up words, and practise characters in context.
+An offline app for learning to read and write Chinese characters. Start with **Characters** to explore 3,000 HSK characters, their components and stroke order, and practise writing. Use **Read** to open an EPUB or paste Chinese text, look up words, and practise characters in context. Use **Test** to sit 220 past HSK papers (HSK 2.0, levels 1–6), timed and marked like the real exam, with every result kept in a logbook.
 
-Progress stays on your device. Settings includes reading preferences, themes and Chinese fonts.
+Progress stays on your device. Settings includes reading preferences, themes, Chinese fonts and the mock test papers' look.
 
 ## The character map
 
@@ -54,6 +54,40 @@ Quest results belong to the active local profile. No account or server is requir
 Explanations use the bundled dictionary and decomposition data. Sound resemblance
 is labelled as a learning clue rather than a claim about historical origins.
 
+## Mock tests
+
+**Test** (`#test`) holds the HSK Logbook's mock tests: 220 archived HSK 2.0 papers
+across levels 1–6, each with its recording. Choose a level to see your progress at
+that level and its papers, grouped by year with the official sample paper (样卷)
+first. Select a paper to see its timings and your history with it, then **Begin
+test**.
+
+- A test runs like the paper-based exam: five minutes for your details and the
+  booklet's cover, then listening, timed answer transfer and reading; levels 3–6
+  add writing, and HSK 6 gives ten minutes to read the summary passage. Each
+  section closes when its time runs out, and you can't go back to an earlier one.
+- During a test the booklet and the original answer card fill the window side by
+  side (on a phone, switch between them). Click a mark to answer, click it again to
+  erase it, and click a printed question number to move between booklet and card.
+  Both papers pan and zoom like a PDF viewer (drag, wheel, pinch, **− +**, **Fit**
+  or **0**). The paper can't be selected or copied, as in the exam room.
+- A test is finished or cancelled as a whole. **Cancel test** discards it, leaving
+  the tab asks you to cancel first, and reloading cancels it.
+- The score report gives each section out of 100 and the total, as on the official
+  report (pass: 120 of 200 for HSK 1–2, 180 of 300 for HSK 3–6), then **Results by
+  part** and **Review answers**: every question with your answer, the key and why.
+  Open writing tasks are left for self-review. The report has its own address,
+  `#test/review/<entry>`.
+- **Logbook** (`#test/logbook`) shows every level at a glance, your score trend
+  against the pass mark, accuracy by part with the weakest marked, and the practice
+  history, where **Log a session** records other practice.
+- **Settings → Mock tests**: print-style (black and white) pictures, and whether
+  the mouse wheel zooms or scrolls the papers.
+
+The logbook is saved in the browser. On the published site it carries over from the
+HSK Logbook app, which shared the same address (reeyan-afzal-khan.github.io); a
+logbook belongs to the first profile, and each other profile keeps its own.
+
 ## Run and build
 
 Install Node.js 22 or later (with npm). From the repository root:
@@ -64,9 +98,12 @@ npm run serve          # development preview with offline caching disabled
 npm run build          # release/web/
 npm run serve:release  # http://localhost:5179
 npm run build:pages    # release/web/ for GitHub Pages
+npm run check:papers   # check the mock test library
 ```
 
 Edit the site in `release/web/` or open `release/web/index.html` directly. Run `npm run build` before publishing to refresh the offline cache and asset URLs in place. Generated app data is committed, so a normal web build does not require downloading or rebuilding the source data.
+
+`npm run check:papers` checks every mock test paper: IDs, question numbering, answer keys, recordings, picture references and pinyin, then loads each paper into the exam model to check the question flow and scoring. The paper format is described in `release/web/tests/README.md`. The Test tab's code (`release/web/js/test/`) and stylesheet (`test.css`) load the first time the tab opens, so Characters and Read carry none of it.
 
 The web app ships a Rust WebAssembly engine for the reader (word segmentation, annotated markup, text import and book analysis), the character tree, the character map (each character's word list and the map's layout) and the EPUB fallback decompressor. The page shell stays plain HTML in `release/web/index.html`, so the browser can draw it without waiting for the engine, and small pieces of markup such as the character grid are built in JavaScript, where crossing into WebAssembly would cost more than it saves. After editing files in `src/engine/`, run `rustup target add wasm32-unknown-unknown` and `npm run build:rust`. The generated engine is bundled as a local script so it also loads offline. Run `node tools/check-rust.mjs` in a full Git checkout to compare its output and book-analysis time with the pre-migration version, and the character map's word lists and layout with a plain JavaScript version.
 
@@ -75,11 +112,13 @@ The web app ships a Rust WebAssembly engine for the reader (word segmentation, a
 ```text
 release/
   web/          Editable web app used by the browser, GitHub Pages and Capacitor
+    tests/      Mock test papers, their pictures and recordings (about 1.4 GB)
   android/      Android project and Gradle wrapper
 src/
   engine/       Rust WebAssembly engine
   data/         Source dictionaries, HSK lists and example sentences
   themes/       Source palettes, textures and logo
+  tests/        A source recording kept out of the site
 tools/          Build scripts, development server and verification tools
 .github/        GitHub Pages workflow
 ```
@@ -96,6 +135,8 @@ npm run android:open
 npm run android:apk
 ```
 
+The APK leaves out the mock tests (`release/web/tests/`, about 1.4 GB): `npm run android:sync` removes them from the synced copy, and the app loads papers, pictures and recordings from the published site instead, so the Test tab needs a connection on Android.
+
 The debug APK is written to `release/android/app/build/outputs/apk/debug/`. The helper selects the Windows or Unix Gradle wrapper automatically. For a release, run `node tools/android.mjs assembleRelease` after syncing. Signing uses `release/android/keystore.properties`; keep signing keys private and backed up.
 
 Keep versions aligned in `package.json`, `release/web/js/core.js`, and `release/android/app/build.gradle`; the web build checks them.
@@ -111,9 +152,11 @@ npm run icons
 npm run fonts         # Python, fonttools and brotli required
 ```
 
-The Pages workflow builds and publishes `release/web/` on pushes to `main`. Each build stamps the page, scripts and service worker together to keep cached versions consistent.
+The Pages workflow checks the mock test library, then builds and publishes `release/web/` on pushes to `main`. Each build stamps the page, scripts and service worker together to keep cached versions consistent. The service worker keeps the app and the data it has used for offline use, but not the recordings, which stream from the site.
 
-Keyboard shortcuts: `1` Characters, `2` Read, `3` Settings, `?` help.
+The published site is about 1.4 GB, nearly all of it the recordings. GitHub documents 1 GB as the limit for a Pages site; the HSK Logbook site, with the same recordings, has been published at the same size (1.4 GB).
+
+Keyboard shortcuts: `1` Characters, `2` Read, `3` Test, `4` Settings, `?` help. During a mock test the keys belong to the test.
 
 ## Checking the Pages build
 

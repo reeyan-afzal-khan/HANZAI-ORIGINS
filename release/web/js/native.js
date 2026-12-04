@@ -35,6 +35,9 @@
         if(typeof closeBookGently === "function") closeBookGently(); else closeBook();
         return;
       }
+      /* In a mock test: its dialog, then the test itself (which asks before
+         it is cancelled), then the logbook or a review, step back (test.js). */
+      if(S.view === "test" && typeof testBack === "function" && testBack()) return;
       if(S.view !== "chars"){ show("chars"); return; }
       PL.App.exitApp();
     });

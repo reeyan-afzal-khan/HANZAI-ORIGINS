@@ -4,15 +4,19 @@
 /* ---------------- views ---------------- */
 /* Set once the opening view is on screen, so the first show() does not scroll. */
 let booted = false;
-const VIEWS = ["chars", "read", "settings"];
+const VIEWS = ["chars", "read", "test", "settings"];
 const RENDER = {
   chars: renderChars,
   read: renderRead,
+  test: renderTest,
   settings: renderSettings,
 };
 
 function show(view){
   if(!VIEWS.includes(view)) view = "chars";
+  /* A mock test in progress is left only by cancelling it, and the test asks
+     first (test.js). */
+  if(S.view === "test" && view !== "test" && !testLeave(view)) return;
   // The gloss belongs to the page it was opened from; leaving takes it with you.
   if(view !== "read"){ closeGloss(); if(typeof TURN !== "undefined" && TURN.leaf) dropLeaf(); if(typeof riffleDrop === "function") riffleDrop(); }
   /* The book stays open so that coming back resumes it, but the full-screen
@@ -92,7 +96,7 @@ function viewFailed(view, err){
   const host = $(`#v-${view}`);
   if(!host) return;
   console.error(`The ${view} view failed:`, err);
-  const missing = /Could not load data\//.test(String(err && err.message));
+  const missing = /Could not load /.test(String(err && err.message));
   let box = host.querySelector(":scope > .view-failed");
   if(!box){
     box = document.createElement("div");
@@ -817,7 +821,7 @@ $("#rc-who").onclick = showProfiles;
 
 /* ---------------- keyboard ---------------- */
 const HELP = [
-  ["Anywhere", [["1 – 6", "Jump to a section"], ["?", "This list"], ["Esc", "Close a dialog"]]],
+  ["Anywhere", [["1 – 4", "Jump to a section"], ["?", "This list"], ["Esc", "Close a dialog"]]],
   ["The character grid", [["← → ↑ ↓", "Move across the grid, beside the character open"], ["Enter", "Open its full entry"]]],
   ["The character map", [["← → ↑ ↓", "Move between characters and words"], ["Space", "Open or fold the character picked on the map"], ["Q", "Begin the quest of the character picked, or the next quest"], ["Enter", "Open the entry of what is picked"], ["G", "Make the character picked the core"], ["+ −", "Zoom in and out"], ["0", "Fit the whole map"], ["Backspace", "Back to the core before"], ["Esc", "Put it down"]]],
   ["Reading",   [["← →", "Previous and next page"], ["F", "Full screen, and back"], ["Esc", "Close the gloss, clear a selected passage, or leave full screen"]]],
@@ -847,6 +851,8 @@ document.addEventListener("keydown", e => {
     setReaderPanel(false); return;
   }
   if(typing || e.metaKey || e.ctrlKey || e.altKey) return;
+  /* During a mock test the keys are the test's: no help, no jumping tabs. */
+  if(document.body.classList.contains("exam-focus")) return;
 
   if(e.key === "?"){ e.preventDefault(); showHelp(); return; }
   /* Escape with a word sheet up puts the sheet away and nothing else. Caught
@@ -907,11 +913,13 @@ if(!PROFILES.length){
   touchProfile();
 }
 safely("load your record", renderRail);
-/* index.html#talk — a launcher shortcut from the manifest — opens that tab.
+/* index.html#read — a launcher shortcut from the manifest — opens that tab.
    Read once and never written: the app pushes no history, so the Android
-   back button keeps meaning "leave" rather than "undo a tab". */
+   back button keeps meaning "leave" rather than "undo a tab". The Test tab is
+   the exception: its addresses (#test, #test/logbook, a review) are its own
+   and test.js keeps them. */
 const hashView = (location.hash || "").slice(1);
-show(VIEWS.includes(hashView) ? hashView : S.view);
+show(VIEWS.includes(hashView) ? hashView : testRouteOf(location.hash) ? "test" : S.view);
 booted = true;
 /* which characters have stroke data, fetched once nothing else is loading */
 warmStrokeIndex();

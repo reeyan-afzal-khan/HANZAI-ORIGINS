@@ -18,7 +18,7 @@
 <link rel="icon" href="./icons/icon-192.png?v=logo1" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=logo1" sizes="180x180">
 <title>HANZAI-ORIGINS</title>
-<link rel="stylesheet" href="./styles.css?v=d12cbfd4213b">
+<link rel="stylesheet" href="./styles.css?v=8d643cbfede8">
 <!-- The web faces are wanted, not needed: every stack falls through to a
      face the device has. So the request must never hold the page — on a
      phone with a slow or absent connection a blocking stylesheet from
@@ -31,8 +31,8 @@
 <!-- The palettes and the background textures, compiled from themes/ by
      `npm run themes`. Loaded before the stamp below so it can tell a theme
      that still exists from one that has been retired. -->
-<link rel="stylesheet" href="./themes/skins.css?v=d12cbfd4213b">
-<script src="./themes/themes.js?v=d12cbfd4213b"></script>
+<link rel="stylesheet" href="./themes/skins.css?v=8d643cbfede8">
+<script src="./themes/themes.js?v=8d643cbfede8"></script>
 
 <script>
 /* Stamp the saved theme and texture before first paint, so a light palette
@@ -101,7 +101,7 @@ window.boom = function(what, detail){
    server and the scripts from its cache, and the new page ran on the old
    build's code, which stopped at the first thing it looked for that the page
    no longer had. */
-var PAGE_BUILD = "d12cbfd4213b";
+var PAGE_BUILD = "8d643cbfede8";
 /* Updates must not depend on boot.js reaching its final line. A broken old
    app still needs to install the worker that repairs it. */
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
@@ -150,8 +150,19 @@ function heal(){
 addEventListener("error", function(e){
   /* A data file that arrives garbled — cut off, or a portal's page served in
      its place — fails to parse here; loadData (core.js) asks for it again,
-     and says so in the view if it never comes. */
-  try{ if(e.filename && e.filename.indexOf(new URL("data/", location.href).href) === 0) return; }catch(_){}
+     and says so in the view if it never comes. The mock tests' papers
+     (tests/) load the same way, and the Android app fetches them from the
+     published site: an error in another site's script is reported only as
+     "Script error.", with no file, and theirs are the only such scripts. */
+  try{
+    var here = new URL("./", location.href).href;
+    if(e.filename ? e.filename.indexOf(here) === 0 && /^(?:data|tests)\//.test(e.filename.slice(here.length))
+                  : e.message === "Script error.") return;
+  }catch(_){}
+  /* Not a fault: a resize observer (the mock tests' paper viewer has two) that
+     changed the layout it watches has the rest of its news held to the next
+     frame, and the browser says so this way. */
+  if(/^ResizeObserver loop/.test(e.message || "")) return;
   if(staleCode() && heal()) return;
   var where = e.filename ? ("\n" + e.filename + ":" + e.lineno) : "";
   window.boom("Something failed to run.", (e.message || e.type) + where);
@@ -187,6 +198,7 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
     <nav class="navrow" id="nav" aria-label="Main">
       <button data-v="chars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 19 8 8.5 18.5 4 20l1.5-4.5z"/><path d="M13.5 6.5 17 10"/></svg><span>Characters</span></button>
       <button data-v="read" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.5 5 8.3 4.3 4 4.5v13c4.3-.2 6.5.5 8 2 1.5-1.5 3.7-2.2 8-2v-13c-4.3-.2-6.5.5-8 2z"/><path d="M12 6.5v13"/></svg><span>Read</span></button>
+      <button data-v="test" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-2M8 12l2 2 5-5M8 17h8"/><rect x="8" y="2.5" width="8" height="4" rx="1"/></svg><span>Test</span></button>
       <button data-v="settings" aria-label="Settings" title="Settings" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.1 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg><span>Settings</span></button>
     </nav>
 
@@ -448,10 +460,229 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
     </div>
   </section>
 
+  <!-- ============ TEST ============ -->
+  <!-- The HSK mock tests and the practice logbook, from the HSK Logbook app.
+       Hidden until test.js has brought in the tab's code and test.css;
+       until then only the loading line shows. -->
+  <section id="v-test" class="hidden" aria-label="Mock tests">
+    <p class="test-loading" role="status">Loading the mock tests…</p>
+    <svg class="svg-symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="icon-logbook" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17M12 8.5h4M12 12h4"/></symbol>
+      <symbol id="icon-listening" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="4" y="13" width="4.5" height="6.5" rx="1.5"/><rect x="15.5" y="13" width="4.5" height="6.5" rx="1.5"/></symbol>
+      <symbol id="icon-reading" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8.3 4.3 4 4.5v13c4.3-.2 6.5.5 8 2 1.5-1.5 3.7-2.2 8-2v-13c-4.3-.2-6.5.5-8 2zM12 6.5v13"/></symbol>
+      <symbol id="icon-mock-tests" viewBox="0 0 24 24"><path d="M8 4.5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-13a2 2 0 0 0-2-2h-2M8 12l2 2 5-5M8 17h8"/><rect x="8" y="2.5" width="8" height="4" rx="1"/></symbol>
+      <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+      <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    </svg>
+    <div id="mock-tests" class="workspace mock-exam">
+      <div class="exam-library" data-exam-screen="library">
+        <header class="exam-library-heading">
+          <div>
+            <h1 tabindex="-1">Mock tests</h1>
+            <p>Past HSK papers, timed and marked like the real exam. Every finished test is saved to your logbook.</p>
+          </div>
+          <a class="exam-guide" id="exam-guide" href="./tests/sources/HSK.pdf#page=5" target="_blank" rel="noopener" hidden>HSK guide and sample answer sheet</a>
+        </header>
+        <div class="exam-toolbar">
+          <nav class="exam-subnav" aria-label="Mock tests">
+            <a href="#test" data-subnav="papers" aria-current="page">
+              <svg class="icon" aria-hidden="true"><use href="#icon-mock-tests"/></svg>Papers
+            </a>
+            <a href="#test/logbook" data-subnav="logbook">
+              <svg class="icon" aria-hidden="true"><use href="#icon-logbook"/></svg>Logbook
+            </a>
+          </nav>
+          <div class="exam-level-bar">
+            <p id="exam-level-label">HSK level</p>
+            <div class="exam-levels" id="exam-levels" role="group" aria-labelledby="exam-level-label">
+              <button type="button" data-level="1" aria-pressed="true">HSK 1</button>
+              <button type="button" data-level="2" aria-pressed="false">HSK 2</button>
+              <button type="button" data-level="3" aria-pressed="false">HSK 3</button>
+              <button type="button" data-level="4" aria-pressed="false">HSK 4</button>
+              <button type="button" data-level="5" aria-pressed="false">HSK 5</button>
+              <button type="button" data-level="6" aria-pressed="false">HSK 6</button>
+            </div>
+          </div>
+        </div>
+        <div class="exam-notice" id="exam-notice" hidden>
+          <p id="exam-notice-text" role="status"></p>
+          <button class="exam-quiet" type="button" id="exam-notice-close">Dismiss</button>
+        </div>
+
+        <div class="exam-home-view" id="exam-papers-view">
+          <section class="progress" id="exam-progress" aria-label="Progress"></section>
+          <section class="exam-catalog" aria-labelledby="exam-catalog-title">
+            <header class="exam-catalog-heading">
+              <h2 id="exam-catalog-title">HSK 1 papers</h2>
+              <span id="exam-catalog-count" aria-live="polite"></span>
+            </header>
+            <p class="exam-status" id="exam-catalog-status" role="status">Loading papers…</p>
+            <button class="exam-quiet" type="button" id="exam-reload" hidden>Retry loading papers</button>
+            <div class="exam-paper-list" id="exam-paper-list"></div>
+          </section>
+        </div>
+
+        <div class="exam-home-view" id="exam-logbook-view" hidden>
+          <section class="analytics" id="exam-analytics" aria-label="Mock test analytics"></section>
+          <section class="logbook-panel" aria-labelledby="logbook-history-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="logbook-history-title">Practice history</h2>
+                <p><strong id="sessions-count">0</strong> logged</p>
+              </div>
+              <button class="btn" type="button" data-log-entry>Log a session</button>
+            </div>
+            <div class="logbook-empty" id="entries-empty">
+              <h3>No sessions logged yet</h3>
+              <p>Finished mock tests appear here automatically. Use “Log a session” for other practice.</p>
+            </div>
+            <ul class="entries-list" id="entries-list" aria-label="Logged sessions"></ul>
+          </section>
+        </div>
+      </div>
+
+      <div class="exam-prepare" data-exam-screen="prepare" hidden>
+        <header class="exam-exam-header">
+          <div class="exam-header-identity">
+            <h1 tabindex="-1">Before the test</h1>
+            <p id="exam-prepare-id"></p>
+          </div>
+          <ol class="exam-phase-list" id="exam-prepare-phases" aria-label="Test sections"></ol>
+          <div class="exam-timing">
+            <span id="exam-prepare-label">Listening in</span>
+            <output class="exam-clock" id="exam-prepare-clock" role="timer" aria-labelledby="exam-prepare-label">05:00</output>
+          </div>
+          <button class="exam-quiet exam-cancel" type="button" id="exam-prepare-cancel">Cancel test</button>
+        </header>
+        <div class="exam-prepare-grid">
+          <aside class="exam-prepare-panel" aria-labelledby="exam-prepare-title">
+            <h2 id="exam-prepare-title">Fill in your details</h2>
+            <p>As in the exam room, you have five minutes to write your name and read the cover of the test booklet. The listening recording starts by itself when the time is up.</p>
+            <label class="exam-field" for="exam-candidate">Name <span lang="zh-Hans">姓名</span> <small>(optional)</small></label>
+            <input id="exam-candidate" type="text" maxlength="40" autocomplete="name" spellcheck="false">
+            <h3>During the test</h3>
+            <ul class="exam-rules">
+              <li>The recording plays once. Mark your answers on the answer sheet as you listen.</li>
+              <li id="exam-rule-transfer"></li>
+              <li>Each section is timed and closes by itself. You can’t go back to an earlier section.</li>
+              <li>Leaving the page or cancelling discards the test.</li>
+            </ul>
+            <button class="exam-button" type="button" id="exam-begin">
+              <svg class="icon" aria-hidden="true"><use href="#icon-listening"/></svg> Start listening now
+            </button>
+            <p class="exam-status" id="exam-prepare-status" role="status"></p>
+          </aside>
+          <section class="exam-paper-pane exam-cover-pane" aria-label="Test booklet cover">
+            <div class="exam-paper-scroll" id="exam-cover-page" tabindex="0" role="region" aria-label="Test booklet cover" translate="no"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="exam-sitting" data-exam-screen="sitting" hidden>
+        <header class="exam-exam-header">
+          <div class="exam-header-identity">
+            <h1 id="exam-sitting-title" tabindex="-1"></h1>
+            <p id="exam-sitting-id"></p>
+          </div>
+          <ol class="exam-phase-list" id="exam-phase-list" aria-label="Test sections"></ol>
+          <div class="exam-timing">
+            <span id="exam-timer-label">Time left</span>
+            <output class="exam-clock" id="exam-clock" role="timer" aria-labelledby="exam-timer-label">00:00</output>
+          </div>
+          <div class="exam-header-actions">
+            <button class="exam-button" type="button" id="exam-finish">Finish section</button>
+            <button class="exam-quiet exam-cancel" type="button" id="exam-cancel">Cancel test</button>
+          </div>
+          <span class="exam-sr-only" id="exam-time-status" role="status"></span>
+        </header>
+        <div class="exam-banner" id="exam-banner">
+          <svg class="icon" id="exam-audio-icon" aria-hidden="true"><use href="#icon-listening"/></svg>
+          <p id="exam-phase-instruction" role="status"></p>
+          <button class="exam-quiet" type="button" id="exam-play" hidden>Resume audio</button>
+          <label class="exam-volume" id="exam-volume">Volume <input type="range" min="0" max="1" step="0.05" value="1"></label>
+        </div>
+        <div class="exam-paper-tabs" id="exam-paper-tabs" role="group" aria-label="Exam view">
+          <button class="exam-quiet" type="button" id="exam-show-booklet" aria-controls="exam-booklet-panel" aria-pressed="true">
+            <svg class="icon" aria-hidden="true"><use href="#icon-reading"/></svg> Question booklet
+          </button>
+          <button class="exam-quiet" type="button" id="exam-show-sheet" aria-controls="exam-sheet-panel" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#icon-mock-tests"/></svg> Answer sheet
+          </button>
+        </div>
+        <div class="exam-stage-grid" id="exam-stage" data-view="booklet">
+          <article class="exam-paper-pane exam-booklet-pane" id="exam-booklet-panel" aria-labelledby="exam-page-title">
+            <header class="exam-pane-heading">
+              <div class="exam-pane-title">
+                <h2 id="exam-page-title" tabindex="-1">Question booklet</h2>
+                <p id="exam-paper-range"></p>
+              </div>
+              <nav class="exam-pager" id="exam-pagination" aria-label="Booklet pages">
+                <button class="exam-quiet exam-icon-button" type="button" id="exam-prev" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg></button>
+                <output id="exam-page-count" role="status"></output>
+                <button class="exam-quiet exam-icon-button" type="button" id="exam-next" aria-label="Next page"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg></button>
+              </nav>
+              <button class="exam-quiet exam-flag" type="button" id="exam-flag" aria-pressed="false">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1c4.5-4 9 4 14 0v10c-5 4-9.5-4-14 0"/></svg>
+                <span id="exam-flag-label">Flag question</span>
+              </button>
+            </header>
+            <div class="exam-paper-scroll exam-page-body" id="exam-page-body" tabindex="0" role="region" aria-label="Question booklet page" translate="no"></div>
+          </article>
+          <div class="exam-splitter" id="exam-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="exam-booklet-panel exam-sheet-panel"
+            aria-label="Resize the booklet and answer sheet" aria-valuemin="25" aria-valuemax="80" aria-valuenow="56"></div>
+          <section class="exam-paper-pane exam-sheet-pane" id="exam-sheet-panel" aria-labelledby="exam-sheet-title">
+            <header class="exam-pane-heading">
+              <div class="exam-pane-title">
+                <h2 id="exam-sheet-title" tabindex="-1">Answer sheet</h2>
+                <p id="exam-sheet-count"></p>
+              </div>
+              <button class="exam-quiet" type="button" id="exam-unanswered">Next blank</button>
+            </header>
+            <div class="hsk-scan-tools" id="exam-sheet-tools"></div>
+            <div class="exam-paper-scroll" id="exam-answer-sheet" tabindex="0" role="region" aria-label="Answer sheet marks" translate="no"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="exam-results" data-exam-screen="results" hidden>
+        <header class="exam-results-heading">
+          <div><h1 tabindex="-1">Score report</h1><p id="exam-result-paper"></p></div>
+          <div class="exam-result-actions">
+            <button class="exam-quiet" id="exam-back" type="button">Back to papers</button>
+            <a class="exam-quiet" id="exam-view-logbook" href="#test/logbook">View logbook</a>
+            <button class="exam-button" type="button" id="exam-notes" disabled>Add notes</button>
+          </div>
+        </header>
+        <p class="exam-save-state" id="exam-save-state" role="status"></p>
+        <section class="exam-report" id="exam-report" aria-label="Scores"></section>
+        <p class="exam-status exam-score-note" id="exam-score-note"></p>
+        <section class="progress-panel exam-part-results" aria-labelledby="exam-parts-title">
+          <h2 id="exam-parts-title">Results by part</h2>
+          <p class="exam-status" id="exam-part-hint">Select a question number to see your answer, the answer key and why.</p>
+          <div id="exam-part-table"></div>
+        </section>
+        <section class="exam-review" aria-labelledby="exam-review-title">
+          <header>
+            <h2 id="exam-review-title">Review answers</h2>
+            <label>Show <select id="exam-review-filter">
+              <option value="attention">Mistakes, blanks and writing</option>
+              <option value="flagged">Flagged questions</option>
+              <option value="all">All questions</option>
+              <option value="correct">Correct answers</option>
+            </select></label>
+          </header>
+          <div id="exam-review-list"></div>
+        </section>
+      </div>
+      <p class="exam-guard" id="exam-guard" role="status"></p>
+      <audio id="exam-audio" preload="none"></audio>
+    </div>
+  </section>
+
   <!-- ============ SETTINGS ============ -->
   <section id="v-settings" class="hidden">
     <header class="settings-heading"><div><h2>Settings</h2><p>Make your study space work for you.</p></div><span class="settings-autosave">Changes save automatically</span></header>
-    <nav class="settings-tabs" role="tablist" aria-label="Settings categories"><button id="settings-tab-display" role="tab" data-setting-tab="display" aria-controls="settings-display" aria-selected="true" tabindex="0">Learning</button><button id="settings-tab-type" role="tab" data-setting-tab="type" aria-controls="settings-type" aria-selected="false" tabindex="-1">Typography</button><button id="settings-tab-theme" role="tab" data-setting-tab="theme" aria-controls="settings-theme" aria-selected="false" tabindex="-1">Appearance</button><button id="settings-tab-lookup" role="tab" data-setting-tab="lookup" aria-controls="settings-lookup" aria-selected="false" tabindex="-1">Reading</button><button id="settings-tab-about" role="tab" data-setting-tab="about" aria-controls="settings-about" aria-selected="false" tabindex="-1">About</button></nav>
+    <nav class="settings-tabs" role="tablist" aria-label="Settings categories"><button id="settings-tab-display" role="tab" data-setting-tab="display" aria-controls="settings-display" aria-selected="true" tabindex="0">Learning</button><button id="settings-tab-type" role="tab" data-setting-tab="type" aria-controls="settings-type" aria-selected="false" tabindex="-1">Typography</button><button id="settings-tab-theme" role="tab" data-setting-tab="theme" aria-controls="settings-theme" aria-selected="false" tabindex="-1">Appearance</button><button id="settings-tab-lookup" role="tab" data-setting-tab="lookup" aria-controls="settings-lookup" aria-selected="false" tabindex="-1">Reading</button><button id="settings-tab-test" role="tab" data-setting-tab="test" aria-controls="settings-test" aria-selected="false" tabindex="-1">Mock tests</button><button id="settings-tab-about" role="tab" data-setting-tab="about" aria-controls="settings-about" aria-selected="false" tabindex="-1">About</button></nav>
 
 
     <div class="panel" data-setting-section="display" id="settings-display" role="tabpanel" aria-labelledby="settings-tab-display">
@@ -534,6 +765,19 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
       <input type="range" id="r-dwell" min="500" max="4000" step="250" style="width:100%">
     </div>
 
+    <div class="panel" data-setting-section="test" id="settings-test" role="tabpanel" aria-labelledby="settings-tab-test" hidden>
+      <h3>Mock tests</h3>
+      <p class="pmeta">How the exam papers look and move in the Test tab.</p>
+      <div class="row">
+        <div><b>Print-style pictures</b><p>Show the booklet’s pictures in black and white, as on the printed paper.</p></div>
+        <button class="sw" id="sw-exam-print" aria-pressed="true" aria-label="Print-style pictures"></button>
+      </div>
+      <div class="row">
+        <div><b>Zoom with the mouse wheel</b><p>On the booklet and answer sheet the wheel zooms and dragging moves the page. Turn this off to scroll with the wheel; Ctrl + wheel still zooms.</p></div>
+        <button class="sw" id="sw-exam-wheel" aria-pressed="true" aria-label="Zoom with the mouse wheel"></button>
+      </div>
+    </div>
+
     <div class="panel" data-setting-section="about" id="settings-about" role="tabpanel" aria-labelledby="settings-tab-about" hidden>
       <h3>About</h3>
       <div class="about" id="about"></div>
@@ -558,26 +802,75 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
 <dialog id="writing"><div class="gate"><div class="gate-body" id="writing-body"></div></div></dialog>
 <dialog id="help"><div class="gate"><div class="gate-body" id="help-body"></div></div></dialog>
 <dialog id="quest" aria-labelledby="quest-title"><div class="quest-shell"><header><div><span class="lbl">Character adventure</span><h2 id="quest-title">Your next quest</h2></div><button class="ghost" id="quest-close" aria-label="Close quest">Close</button></header><div id="quest-body"></div></div></dialog>
+<!-- The Test tab's dialogs: a logbook entry, a confirmation, and the start of a test. -->
+<dialog id="entry-dialog" aria-labelledby="entry-heading">
+  <form id="entry-form">
+    <h2 id="entry-heading">Log a session</h2>
+    <div class="entry-fields">
+      <label>Date<input type="date" name="date" required></label>
+      <label>Practice area<select name="area" required>
+        <option value="listening">Listening</option>
+        <option value="reading">Reading</option>
+        <option value="writing">Writing</option>
+        <option value="mock-tests">Mock tests</option>
+      </select></label>
+      <label>HSK level <span>(optional)</span><input type="text" name="level" maxlength="24" placeholder="e.g. HSK 3"></label>
+      <label>Score <span>(optional)</span><input type="text" name="score" maxlength="32" placeholder="e.g. 42/50"></label>
+    </div>
+    <label>What improved? <span>(optional)</span><textarea name="reflection" rows="3" maxlength="2000"></textarea></label>
+    <label>What will you practise next? <span>(optional)</span><textarea name="nextStep" rows="3" maxlength="2000"></textarea></label>
+    <p class="notice" role="alert" id="entry-status"></p>
+    <div class="dialog-actions">
+      <button class="btn-secondary" id="entry-cancel" type="button">Cancel</button>
+      <button class="btn" type="submit">Save session</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="exam-dialog" id="exam-confirm" aria-labelledby="exam-confirm-title">
+  <form method="dialog">
+    <h2 id="exam-confirm-title"></h2>
+    <p id="exam-confirm-text"></p>
+    <div class="dialog-actions">
+      <button class="btn-secondary" value="cancel" id="exam-confirm-dismiss" autofocus>Cancel</button>
+      <button class="btn" value="confirm" id="exam-confirm-action">Continue</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="exam-dialog exam-start-dialog" id="exam-start-dialog" aria-labelledby="exam-start-title" aria-describedby="exam-start-rules">
+  <form method="dialog">
+    <p class="exam-start-level" id="exam-start-level"></p>
+    <h2 id="exam-start-title"></h2>
+    <dl class="exam-start-facts" id="exam-start-facts"></dl>
+    <p class="exam-start-history" id="exam-start-history"></p>
+    <p class="exam-start-rules" id="exam-start-rules">The test runs from start to finish like the real exam: five minutes for your details, then each section in turn with its own time limit. Leaving or cancelling discards the test.</p>
+    <p class="exam-status" id="exam-start-status" role="status"></p>
+    <div class="dialog-actions">
+      <button class="btn-secondary" value="cancel">Not now</button>
+      <button class="btn" value="start" id="exam-start" disabled>Begin test</button>
+    </div>
+  </form>
+</dialog>
 <!-- The consent check, before a conversation goes past sensitivity 3. -->
 
-<script src="./js/web-engine.js?v=d12cbfd4213b"></script>
-<script src="./vendor/hanzi-writer.min.js?v=d12cbfd4213b"></script>
-<script src="./js/profile.js?v=d12cbfd4213b"></script>
-<script src="./js/core.js?v=d12cbfd4213b"></script>
-<script src="./js/store.js?v=d12cbfd4213b"></script>
-<script src="./js/study.js?v=d12cbfd4213b"></script>
-<script src="./js/browse.js?v=d12cbfd4213b"></script>
-<script src="./js/tree.js?v=d12cbfd4213b"></script>
-<script src="./js/learning.js?v=d12cbfd4213b"></script>
-<script src="./js/quests.js?v=d12cbfd4213b"></script>
-<script src="./js/radicals.js?v=d12cbfd4213b"></script>
-<script src="./js/navigation.js?v=d12cbfd4213b"></script>
-<script src="./js/epub.js?v=d12cbfd4213b"></script>
-<script src="./js/segment.js?v=d12cbfd4213b"></script>
-<script src="./js/reader.js?v=d12cbfd4213b"></script>
-<script src="./js/settings.js?v=d12cbfd4213b"></script>
-<script src="./js/boot.js?v=d12cbfd4213b"></script>
-<script src="./js/native.js?v=d12cbfd4213b"></script>
+<script src="./js/web-engine.js?v=8d643cbfede8"></script>
+<script src="./vendor/hanzi-writer.min.js?v=8d643cbfede8"></script>
+<script src="./js/profile.js?v=8d643cbfede8"></script>
+<script src="./js/core.js?v=8d643cbfede8"></script>
+<script src="./js/store.js?v=8d643cbfede8"></script>
+<script src="./js/study.js?v=8d643cbfede8"></script>
+<script src="./js/browse.js?v=8d643cbfede8"></script>
+<script src="./js/tree.js?v=8d643cbfede8"></script>
+<script src="./js/learning.js?v=8d643cbfede8"></script>
+<script src="./js/quests.js?v=8d643cbfede8"></script>
+<script src="./js/radicals.js?v=8d643cbfede8"></script>
+<script src="./js/navigation.js?v=8d643cbfede8"></script>
+<script src="./js/epub.js?v=8d643cbfede8"></script>
+<script src="./js/segment.js?v=8d643cbfede8"></script>
+<script src="./js/reader.js?v=8d643cbfede8"></script>
+<script src="./js/test.js?v=8d643cbfede8"></script>
+<script src="./js/settings.js?v=8d643cbfede8"></script>
+<script src="./js/boot.js?v=8d643cbfede8"></script>
+<script src="./js/native.js?v=8d643cbfede8"></script>
 <script>
 /* Everything above has run. Scripts from another build that happened not to
    throw are still the wrong scripts for this page (see heal, in <head>). */

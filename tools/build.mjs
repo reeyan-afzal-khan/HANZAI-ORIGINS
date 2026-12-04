@@ -26,7 +26,7 @@ if(existsSync(gradlePath)){
     throw new Error(`version drift: package.json ${pkg.version}, build.gradle ${g[1]}`);
 }
 
-/* release/web/ has subdirectories — js/, icons/, data/, data/strokes/ and more — so
+/* release/web/ has subdirectories — js/, icons/, data/, data/strokes/, tests/ and more — so
    the walk recurses rather than listing one level. Paths come back relative
    to release/web/ and with forward slashes, so the hash is the same on every platform. */
 function walk(dir, base = dir){
@@ -39,7 +39,10 @@ function walk(dir, base = dir){
   return out;
 }
 
-const files = walk(WEB);
+/* tests/sources/ holds local-only files — the HSK guide, the booklet scans the
+   papers were typed from — that are git-ignored and never published, so they
+   are no part of a build. */
+const files = walk(WEB).filter(file => !file.startsWith("tests/sources/"));
 if(!files.includes("data/meta.js"))
   throw new Error("release/web/data is empty — run `npm run data` first");
 if(!files.includes("themes/themes.js"))
@@ -66,10 +69,15 @@ function stamp(file, source, version){
   }
   return result;
 }
+/* The mock test recordings (1.3 GB) count by name and size: the service
+   worker never caches them, so the build has nothing to keep in step with
+   their bytes, and reading them all would make every build slow. */
+const media = /\.(?:webm|mp3)$/;
 const hash = createHash("sha256");
 for(const file of files.sort()){
-  const bytes = readFileSync(join(WEB,file));
   hash.update(file);
+  if(media.test(file)){ hash.update(String(statSync(join(WEB,file)).size)); continue; }
+  const bytes = readFileSync(join(WEB,file));
   if(Object.hasOwn(fields,file)){
     const source = bytes.toString("utf8");
     originals.set(file,source);

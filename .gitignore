@@ -34,3 +34,13 @@ src/data/hskker.db-journal
 # repository: what is built from them is.
 src/data/**/*.pdf
 src/data/**/*.docx
+
+# The HSK Logbook checkout the Test tab was merged in from. It is a repository
+# of its own, with 4 GB of history; everything the app uses from it now lives
+# in release/web/tests/ and release/web/js/test/.
+/HSK-LOGBOOK/
+
+# The Test tab's local-only sources: the HSK guide, the booklet scans the papers
+# were typed from, the untouched picture scans. Never in the repository and
+# never published — the app links the guide only where it is there.
+/release/web/tests/sources/

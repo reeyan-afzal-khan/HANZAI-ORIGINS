@@ -31,6 +31,7 @@ function renderSettings(){
   $("#lbl-dwell").textContent = `${((S.glossDwellMs || 2000) / 1000).toFixed(1)} s`;
   $("#dwell-row").classList.toggle("dim", S.glossDwell === false);
   $("#sw-auto").setAttribute("aria-pressed", S.autoTheme);
+  paintTestSettings();
   $$("#script button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === S.script));
   const motion = ["off", "system"].includes(S.motion) ? S.motion : "on";
   $$("#motion button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === motion));
