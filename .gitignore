@@ -1,46 +1,23 @@
+# Settings for this machine's editor and agents.
 .claude/
+
+# npm packages; `npm install` restores them.
 node_modules/
-/release/*
-!/release/android/
-!/release/web/
-extracted/
-tools/local/
-release/android/www/
-release/android/local.properties
-release/android/.gradle/
-release/android/build/
-release/android/app/build/
-release/android/capacitor-cordova-android-plugins/
-# macOS leaves these behind on any folder it has touched: .DS_Store holds the
-# Finder's view settings, and every ._name file is the resource fork of the
-# file beside it. Both are noise here, and a folder copied over from a Mac
-# can carry one for every file in it, doubling the tree for nothing.
-.DS_Store
-._*
+
+# Kept on the machine that builds, not in the repository: the Rust engine's
+# sources, the data, theme, icon and font tools, their toolchain, downloads
+# and generated store. What they produce in web/ is committed, and scripts/
+# runs and publishes it.
+.build/
 
 # Signing material. Losing keys/*.jks means never shipping an update to
 # anyone who installed a build signed with it — back it up somewhere safe.
-release/android/keys/
-release/android/keystore.properties
+# The Android build output is ignored by android/.gitignore.
+android/keys/
+android/keystore.properties
 
-# The generated store. Rebuilt from src/data/ by `npm run db` in a couple of
-# seconds, so a 20 MB binary that changes wholesale on every build does not
-# need to be in the history. Everything it is built from is committed, and
-# everything the app loads is exported out of it into release/web/data/.
-src/data/hskker.db
-src/data/hskker.db-journal
-
-# Source documents — .docx and PDFs — and the font sources are never in the
-# repository: what is built from them is.
-src/data/**/*.pdf
-src/data/**/*.docx
-
-# The HSK Logbook checkout the Test tab was merged in from. It is a repository
-# of its own, with 4 GB of history; everything the app uses from it now lives
-# in release/web/tests/ and release/web/js/test/.
-/HSK-LOGBOOK/
-
-# The Test tab's local-only sources: the HSK guide, the booklet scans the papers
-# were typed from, the untouched picture scans. Never in the repository and
-# never published — the app links the guide only where it is there.
-/release/web/tests/sources/
+# macOS leaves these behind on any folder it has touched: .DS_Store holds the
+# Finder's view settings, and every ._name file is the resource fork of the
+# file beside it.
+.DS_Store
+._*

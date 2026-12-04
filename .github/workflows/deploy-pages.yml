@@ -1,15 +1,16 @@
-# Builds the web app in release/web/ and deploys it to GitHub Pages:
+# Builds the web app in web/ and deploys it to GitHub Pages:
 # https://reeyan-afzal-khan.github.io/HANZAI-ORIGINS/
 #
 # There is no Jekyll step. The app is plain static files, and Jekyll would only
 # copy them (and, run over the repository root, it turned README.md into the
 # home page). The build is Node with no npm install, since the scripts it runs
-# use only Node's own modules: tools/check-papers.mjs checks the Test tab's
-# mock test library, and tools/build.mjs stamps release/web/ in place, with the
-# service worker stamped (see tools/build.mjs).
+# use only Node's own modules: scripts/check-papers.mjs checks the Test tab's
+# mock test library, and scripts/build.mjs stamps web/ in place, with the
+# service worker stamped (see scripts/build.mjs). Nothing here needs .build/
+# or sources/, which are kept on the machine that builds.
 #
 # The site is about 1.4 GB, nearly all of it the mock tests' recordings
-# (release/web/tests/listening/). The Android app reads them from here.
+# (web/data/tests/listening/). The Android app reads them from here.
 name: Deploy HANZAI-ORIGINS to GitHub Pages
 
 on:
@@ -46,18 +47,18 @@ jobs:
         with:
           node-version: 22
       - name: Check the mock test library
-        run: node tools/check-papers.mjs
+        run: node scripts/check-papers.mjs
       - name: Build the site
-        run: node tools/build.mjs
+        run: node scripts/build.mjs
       # The paper format notes are for whoever edits the papers, not part of the site.
       - name: Leave out the notes
         run: |
-          find release/web/tests -name README.md -delete
-          du -sh release/web
+          find web/data/tests -name README.md -delete
+          du -sh web
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: release/web
+          path: web
 
   # Deployment job
   deploy:

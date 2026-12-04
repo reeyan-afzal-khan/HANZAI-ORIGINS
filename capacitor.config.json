@@ -1,9 +1,9 @@
 {
   "appId": "com.hskker.app",
   "appName": "HANZAI-ORIGINS",
-  "webDir": "release/web",
+  "webDir": "web",
   "android": {
-    "path": "release/android",
+    "path": "android",
     "allowMixedContent": false,
     "backgroundColor": "#1D2021"
   },

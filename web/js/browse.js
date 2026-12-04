@@ -1,0 +1,805 @@
+/* browse.js — the browsing tabs and the entries they open.
+ *
+ * Characters and grammar share one shape — a search box, filter chips, a
+ * list that scrolls inside itself — and each opens into the same detail
+ * sheet, as does a word (from a gloss, a character's word list, a Talk card).
+ * The stroke-order writer sits with them because a character's entry and
+ * the writing card are where it is mounted. */
+
+
+/* ==================================================================
+   STROKE ORDER — animated and quizzed
+   ================================================================== */
+
+/* stroke order, animated and quizzed.
+ *
+ * Stroke data is looked up in ./data/strokes first — populated by
+ * `npm run strokes`, which is what makes writing practice work offline and
+ * inside the APK — and falls back to a CDN only when that has not been
+ * generated, or for a character the syllabus does not cover.
+ *
+ * The 4,146 characters are bucketed into 256 shard files rather than one file
+ * each: about 16 characters and 20 KB compressed a file, so a character drawn
+ * for the first time waits for one short download. Which shard holds a
+ * character is its codepoint modulo the count, so no index has to be consulted
+ * to know what to ask for; the manifest is only read to find out whether a
+ * character is in the set at all, so a miss can skip straight to the CDN. The
+ * manifest is fetched while the app is idle (warmStrokeIndex), and a word's
+ * shards as soon as a finger lands on it (warmStrokes), so by the time the tap
+ * opens the card its strokes are usually on their way or already here.
+ *
+ * Still script tags rather than fetch, for the same reason as the syllabus
+ * data: a script tag loads from file://, fetch does not. */
+
+const STROKE_LOCAL = "./data/strokes";
+const STROKE_CDN = "https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1";
+const strokeCache = new Map();
+
+/* One promise per generated file, kept for the life of the page: a shard is
+   requested at most once, however many of its characters are practised. The
+   resolvers live alongside it only while a file is actually in flight. */
+const shardLoads = new Map();
+const shardResolvers = new Map();
+
+/* The registry the generated files in app/data/strokes/ hand themselves to.
+   A namespace rather than a callback now — a shard registers every character
+   it holds in one call, so there is nothing left for HSKSTROKE itself to do. */
+const HSKSTROKE = {
+  /* char -> hanzi-writer payload, for every shard loaded so far. */
+  data: new Map(),
+  /* The characters the build generated data for; null until the manifest is in. */
+  have: null,
+  /* How many buckets the build split them into. Read from the manifest rather
+     than hardcoded here, so changing STROKE_SHARDS in .build/tools/lib/db.mjs and
+     regenerating is all it takes — the app follows. */
+  shards: 0,
+
+  shard(n, chars){
+    for(const ch in chars) HSKSTROKE.data.set(ch, chars[ch]);
+    settleStrokeFile(n);
+  },
+
+  manifest(m){
+    /* Held as a Set rather than the packed string it ships as, so a lookup is
+       a hash rather than a scan of 4,000 characters. */
+    HSKSTROKE.have = new Set(m.chars);
+    HSKSTROKE.shards = m.shards;
+    settleStrokeFile("manifest");
+  },
+};
+
+/* Called by a generated file once it has registered itself, and by onerror
+   when there is no such file to register. Either way the wait is over. */
+function settleStrokeFile(key){
+  const resolve = shardResolvers.get(key);
+  if(resolve){ shardResolvers.delete(key); resolve(); return; }
+  /* Ran before anything asked for it. Recorded as already done so a later
+     request resolves off the cache instead of adding a second tag. */
+  if(!shardLoads.has(key)) shardLoads.set(key, Promise.resolve());
+}
+
+/* Loads one generated file and settles when it has registered itself. Rejects
+   nothing: a missing file resolves too, and the caller decides what an absent
+   character means. */
+function loadStrokeFile(key, src){
+  const inflight = shardLoads.get(key);
+  if(inflight) return inflight;
+
+  const p = new Promise(resolve => {
+    shardResolvers.set(key, resolve);
+    const el = document.createElement("script");
+    el.src = src;
+    el.async = false;
+    /* Reached when `npm run strokes` has not been run. Resolving rather than
+       rejecting leaves the CDN as the only path, which is what an ungenerated
+       build should fall back to. */
+    el.onerror = () => settleStrokeFile(key);
+    document.head.appendChild(el);
+  });
+  shardLoads.set(key, p);
+  return p;
+}
+
+/* Only reached for a character the local shards do not carry. The CDN needs a
+   network, so it resolves to null rather than hanging when there is not one. */
+function strokesFromCdn(char){
+  return fetch(`${STROKE_CDN}/${encodeURIComponent(char)}.json`)
+    .then(r => r.ok ? r.json() : null)
+    .catch(() => null);
+}
+
+function loadStrokeData(char){
+  let hit = strokeCache.get(char);
+  if(hit) return hit;
+
+  hit = (async () => {
+    if(HSKSTROKE.data.has(char)) return HSKSTROKE.data.get(char);
+
+    if(!HSKSTROKE.have) await loadStrokeFile("manifest", `${STROKE_LOCAL}/manifest.js`);
+    // No manifest means nothing was generated; no entry means not in the HSK set.
+    if(!HSKSTROKE.have || !HSKSTROKE.have.has(char)) return strokesFromCdn(char);
+
+    const n = char.codePointAt(0) % HSKSTROKE.shards;
+    /* named as .build/tools/lib/db.mjs shardName names them */
+    await loadStrokeFile(n, `${STROKE_LOCAL}/${String(n).padStart(3, "0")}.js`);
+    return HSKSTROKE.data.get(char) ?? strokesFromCdn(char);
+  })();
+  strokeCache.set(char, hit);
+  return hit;
+}
+
+/* The index of which characters have strokes, fetched once the app is idle,
+   so a first tap waits for its own strokes and nothing before them. */
+function warmStrokeIndex(){
+  if(HSKSTROKE.have || shardLoads.has("manifest")) return;
+  const go = () => loadStrokeFile("manifest", `${STROKE_LOCAL}/manifest.js`);
+  if(typeof requestIdleCallback === "function") requestIdleCallback(go, {timeout: 4000});
+  else setTimeout(go, 1500);
+}
+
+/* The strokes of a word's characters, asked for ahead of time — when a
+   finger lands on the word, before the tap that opens it has finished. */
+function warmStrokes(text){
+  for(const ch of new Set(String(text || ""))) if(/\p{Script=Han}/u.test(ch)) loadStrokeData(ch);
+}
+
+/* The rice-grid a character is practised on: centre lines and diagonals, so
+   proportion has something to be judged against. */
+function strokeBoxHTML(size, id){
+  const g = "var(--line)";
+  return `<div class="stroke" style="width:${size}px;height:${size}px">
+    <svg class="grid" width="${size}" height="${size}" aria-hidden="true">
+      <line x1="${size/2}" y1="0" x2="${size/2}" y2="${size}" stroke="${g}" stroke-dasharray="6 8"/>
+      <line x1="0" y1="${size/2}" x2="${size}" y2="${size/2}" stroke="${g}" stroke-dasharray="6 8"/>
+      <line x1="0" y1="0" x2="${size}" y2="${size}" stroke="${g}" stroke-dasharray="4 12"/>
+      <line x1="${size}" y1="0" x2="0" y2="${size}" stroke="${g}" stroke-dasharray="4 12"/>
+    </svg>
+    <div class="host" id="${id}"></div>
+  </div>`;
+}
+
+/* Reads its colours from the live palette, so a writer created under Hazard
+   and one created under Sky are each drawn in their own accent. */
+function penColours(){
+  const cs = getComputedStyle(document.documentElement);
+  const tok = n => cs.getPropertyValue(n).trim();
+  return {
+    strokeColor:  tok("--acc")       || "#FFCE1F",
+    radicalColor: tok("--h5")        || "#FF7A18",
+    outlineColor: tok("--surface-3") || "#232329",
+    drawingColor: tok("--h3")        || "#D9A81C",
+  };
+}
+
+/* @param opts.mode 'demo' animates the character; 'quiz' makes you write it.
+ * @param opts.autoplay  false to mount a demo without starting its animation,
+ *   for a card that shows several characters and wants to run them in turn.
+ * @param opts.hidden    start with only the outline showing, for a demo that
+ *   is waiting its turn. */
+function mountWriter(hostId, char, opts = {}){
+  const host = document.getElementById(hostId);
+  if(!host || !window.HanziWriter) return null;
+  host.innerHTML = "";
+  const size = opts.size || host.parentElement.offsetWidth || 240;
+  let mistakes = 0;
+  const demo = opts.mode === "demo", autoplay = demo && opts.autoplay !== false;
+  /* The character as type, faint, while its strokes are on the way: the box
+     is never empty, and the strokes are drawn over it as soon as they come. */
+  const box = host.parentElement;
+  box.querySelector(":scope > .stroke-wait")?.remove();
+  /* only over a box the writer is laid over (a stroke box, a panel's glyph),
+     never pushed into the flow beside it */
+  if(getComputedStyle(box).position !== "static") host.insertAdjacentHTML("beforebegin",
+    `<span class="stroke-wait hz" aria-hidden="true" style="font-size:${Math.round(size * .72)}px">${esc(char)}</span>`);
+  const waiting = () => box.querySelector(":scope > .stroke-wait")?.remove();
+
+  const writer = HanziWriter.create(host, char, {
+    width: size, height: size, padding: 8,
+    /* A demo that plays at once starts from the outline, not the whole
+       character shown and faded away again. */
+    showCharacter: demo && !opts.hidden && !autoplay,
+    showOutline: opts.outline !== false,
+    drawingWidth: 22,
+    strokeAnimationSpeed: 1.1,
+    delayBetweenStrokes: 180,
+    /* hanzi-writer begins every animation by fading the character out over
+       this long, even one that is not showing: 400 ms of an empty box before
+       the first stroke. A demo clears at once and starts drawing. */
+    ...(demo ? {strokeFadeDuration: 0} : {}),
+    ...penColours(),
+    charDataLoader: (c, onLoad, onError) => {
+      loadStrokeData(c).then(data => {
+        waiting();
+        if(data) onLoad(data);
+        else{
+          host.insertAdjacentHTML("afterend",
+            `<div class="miss">No stroke data for this character offline.</div>`);
+          onError && onError(new Error("no stroke data"));
+        }
+      });
+    },
+  });
+
+  const quiz = () => {
+    mistakes = 0;
+    writer.quiz({
+      onMistake: () => { mistakes++; },
+      onComplete: () => opts.onComplete && opts.onComplete(mistakes),
+    });
+  };
+
+  if(demo){ if(autoplay) writer.animateCharacter(); }
+  else quiz();
+
+  return {
+    writer,
+    animate: (o) => writer.animateCharacter(o),
+    quiz,
+    clear: () => writer.hideCharacter(),
+  };
+}
+
+
+/* ==================================================================
+   THE LEVEL, AND A WORD
+   ================================================================== */
+
+/* One word in detail — the entry the gloss card, a character's word list and
+   the Talk tab open. The words are searched through those, and the Home
+   screen's word of the day; there is no list of 11,092 to page through. */
+
+/* The level, changed from anywhere: saved once, and the rail repainted so
+   the name beside it agrees with every tab. */
+function setLevel(lv){
+  if(!LEVELS.includes(lv)) return;
+  S.level = lv; save();
+  if(typeof renderRail === "function") safely("repaint the rail", renderRail);
+}
+
+/* The switch of levels over a list: "HSK" once, then a button a level. A
+   tab that has nothing at some level can leave it out. */
+/* counts: how much each level holds, in its title — a level with nothing
+   is shown quieter, still there to be picked. */
+function levelChips(hostId, current, onPick, levels = LEVELS, counts = null){
+  paintSwitches(hostId, `<span class="lbl" aria-hidden="true">HSK</span><span class="segtrack">${levels.map(lv => {
+    const n = counts ? counts[lv] || 0 : null;
+    return `<button class="fchip${n === 0 ? " none" : ""}" data-lv="${lv}" aria-pressed="${lv === current}"
+      aria-label="HSK ${levelLabel(lv)}" title="HSK ${levelLabel(lv)}${n === 0 ? ": nothing yet" : n ? `: ${num(n)}` : ""}">${levelLabel(lv)}</button>`;
+  }).join("")}</span>`);
+  $(hostId).onclick = e => {
+    const b = e.target.closest("button[data-lv]");
+    if(b) onPick(b.dataset.lv);
+  };
+}
+
+/* ---------------- one word ---------------- */
+async function openWord(id){
+  const w = await findWord(id);
+  if(!w) return;
+  const [chars, meta, cards] = await Promise.all([
+    getChars(), getMeta(), cardsFor("word", w.id),
+  ]);
+  const byChar = new Map(chars.map(c => [c.h, c]));
+  const parts = [...w.s].map(c => byChar.get(c)).filter(Boolean);
+  const inDeck = cards.length > 0;
+
+  openDetail(`
+    <div class="headword">
+      <div>
+        <div class="hw">${esc(hanziOf(w.s, w.t))}</div>
+        <div class="hwp py">${pinyinHTML(w.p)}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px">
+        ${lvChip(w.lv)}
+      </div>
+    </div>
+
+    <div class="facts">
+      ${w.pos.map(p => `<span class="chip">${esc(meta.pos[p] || p)}</span>`).join("")}
+      ${w.f ? `<span class="chip">frequency #${num(w.f)}</span>` : ""}
+      ${w.cl.length ? `<span class="chip">measure word ${esc(w.cl.join("、"))}</span>` : ""}
+      ${w.alt ? `<span class="chip">also ${esc(w.alt.join("、"))}</span>` : ""}
+    </div>
+
+    <ol class="defs">${w.en.map((m, i) =>
+      `<li><span class="n">${i + 1}</span><span>${esc(m)}</span></li>`).join("")}</ol>
+
+    ${parts.length ? `<span class="lbl" style="display:block;margin-top:4px">Characters</span>
+      <div class="rows">${parts.map(c => `
+        <button class="erow" data-open="char:${esc(c.h)}">
+          <span class="eh">${esc(c.h)}</span>
+          <span class="ep py">${pinyinHTML(c.p)}</span>
+          <span class="ee">${esc(c.en.slice(0, 2).join("; "))}</span>
+          <span class="ex">${lvChip(c.lv)}</span>
+        </button>`).join("")}</div>` : ""}
+
+    <div class="acts">
+      <button class="${inDeck ? "no" : "go"}" data-deck="word:${esc(w.id)}:${w.lv}">
+        ${inDeck ? `In your deck · remove` : "Add to review deck"}</button>
+      <button class="no" data-close>Close</button>
+    </div>`);
+}
+
+
+/* ==================================================================
+   CHARACTERS, and the writing card
+   ================================================================== */
+
+/* the 3,000 characters, and one character in detail. */
+
+const C = {level:"1", sort:"alphabetical", limit:300, all:null, sel:"",
+           shown:[], writer:null, panelKey:""};
+/* From this width the character picked opens in a panel beside the grid, as
+   Grammar's point does beside its list; below it a cell opens the entry. */
+const cWide = () => !!window.matchMedia && matchMedia("(min-width:1100px)").matches;
+
+const cLetter = c => (flatPinyin(c.p)[0] || "#").toUpperCase();
+const BANDS = [[100, "The 100 commonest"], [300, "Ranks 101–300"], [600, "Ranks 301–600"], [1000, "Ranks 601–1,000"],
+               [2000, "Ranks 1,001–2,000"], [3000, "Ranks 2,001–3,000"], [Infinity, "Rarer"]];
+const byReading = (a,b) => flatPinyin(a.p).localeCompare(flatPinyin(b.p), "en");
+const SORTS = {
+  alphabetical: {nm: "PinYin", long: "Alphabetical order by pinyin",
+                 cmp: byReading, sec: cLetter},
+  frequency: {nm: "Frequency", long: "Most frequent first",
+              cmp: (a,b) => (a.rank || Infinity) - (b.rank || Infinity) || byReading(a,b),
+              sec: c => c.rank ? BANDS.find(([n]) => c.rank <= n)[1] : "Unranked"},
+  radical: {nm: "Radical", tail: " number", long: "Dictionary radical number, lowest first",
+            cmp: (a,b) => (a.radn || Infinity) - (b.radn || Infinity) || byReading(a,b),
+            sec: c => c.radn ? `Radical ${c.radn}` : "Radical unknown"},
+};
+
+async function renderChars(){
+  C.level = S.level;
+  $$("#cview button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cv === S.charView)));
+  paintSwitches("#csort", `<span class="lbl">Sort</span><span class="segtrack">${Object.entries(SORTS).map(([k, v]) =>
+    `<button class="fchip" data-s="${k}" aria-pressed="${C.sort === k}" title="${esc(v.long)}">${v.tail ? `<span>${esc(v.nm)}<span class="nm-tail">${esc(v.tail)}</span></span>` : esc(v.nm)}</button>`).join("")}</span>`);
+  if(!C.all) C.all = await getChars();
+  await rxLoad();
+  /* what you have met, for the header's count and the grid's marks; the
+     graph, for what the panel says each part does */
+  if(!CT.g) CT.g = ctGraph(C.all);
+  /* the XP and level for the scholar at the start of the strip, in either view */
+  await Promise.all([ctLoadKnown(), typeof questRefresh === "function" ? questRefresh(false) : null]);
+  paintChars();
+  if(S.charView === "tree") await renderCharTree();
+}
+
+function paintChars(){
+  const tree = S.charView === "tree";
+  $("#v-chars").classList.toggle("treeview", tree);
+  $("#cstage").classList.toggle("hidden", tree);
+  $("#ctstage").classList.toggle("hidden", !tree);
+  $("#cgridbar").classList.toggle("hidden", tree);
+  /* Radicals goes with the tree: leaving it, its index closes too */
+  if(!tree && !S.charIdxCollapsed){ S.charIdxCollapsed = true; save(); }
+  /* the room the pinned Radicals and Grid / Tree take, before anything is drawn */
+  if(typeof fitCharControls === "function") fitCharControls();
+  paintIndex();
+  if(tree) return;
+
+  const level = $("#grid-level").value;
+  const base = level === "all" ? C.all : C.all.filter(c => c.lv === level);
+  const list = base.slice().sort(SORTS[C.sort].cmp);
+  /* the level menu wears the level's colour; the count says what it holds */
+  $("#cgridbar .gsel").dataset.lv = level;
+  /* the scholar's ring: how much of what the grid shows is learned */
+  if(typeof ctPaintGridMe === "function") ctPaintGridMe(base, level);
+  $("#gcount").textContent = `${num(list.length)} character${list.length === 1 ? "" : "s"}`;
+  const sec = SORTS[C.sort].sec;
+  const total = new Map();
+  for(const c of list){ const k = sec(c); total.set(k, (total.get(k) || 0) + 1); }
+
+  const shown = list.slice(0, C.limit);
+  C.shown = shown.map(c => c.h);
+  /* On a wide screen something is always open beside the grid: the
+     character picked, while it is in the grid, or else the first. */
+  const wide = cWide();
+  if(wide && shown.length && !C.shown.includes(C.sel)) C.sel = shown[0].h;
+  let last = null, html = "";
+  for(const c of shown){
+    const k = sec(c);
+    if(k !== last){
+      html += `<div class="csec"><b>${esc(k)}</b><i aria-hidden="true"></i><small>${num(total.get(k))}</small></div>`;
+      last = k;
+    }
+    html += cCellHTML(c, wide);
+  }
+  $("#cgrid").innerHTML = shown.length ? html
+    : `<div class="empty" style="grid-column:1/-1">None here yet.</div>`;
+
+  const more = list.length > C.limit;
+  $("#cmore").classList.toggle("hidden", !more);
+  if(more) $("#cmore").textContent = `Show more (${num(list.length - C.limit)} left)`;
+  settleList("#clist", `${level}|${C.sort}`);
+  paintCharPanel();
+}
+
+/* A cell: the character, its reading and the first of its senses; a tick
+   once it is met, a star once mastered; in frequency order, its rank. */
+/* Built here rather than in the Wasm engine: a cell is a few short strings,
+   and copying them in and the markup back out cost more than writing it. The
+   grid passes `wide` once for all its cells, since each matchMedia call is a
+   style query. */
+function cCellHTML(c, wide = cWide()){
+  const k = ctKnown(c.h), rank = c.rank || 0, h = esc(c.h), p = esc(c.p);
+  return `<button class="cell v${c.lv}${k === 2 ? " mastered" : k === 1 ? " met" : ""}${wide && C.sel === c.h ? " on" : ""}" data-csel="${h}" title="${h} ${p} — ${esc(c.en.slice(0, 2).join("; "))}${rank > 0 ? ` · frequency #${rank}` : ""}">`
+    + (C.sort === "frequency" && rank > 0 ? `<span class="cr">#${rank}</span>` : "")
+    + (k > 0 ? `<span class="cst">${k === 2 ? CT_STAR : CT_TICK}</span>` : "")
+    + `<span class="ch">${h}</span><span class="cp">${p}</span><span class="ce">${esc(ctShort(c.en[0]))}</span></button>`;
+}
+
+/* A cell picked. On a wide screen it opens beside the grid, and picked a
+   second time, or with Enter, opens the full entry; on a narrow one it
+   opens the entry straight away. */
+function cPick(h){
+  if(!cWide() || C.sel === h){ safely("open that entry", () => openChar(h)); return; }
+  C.sel = h;
+  for(const el of $$("#cgrid .cell.on")) el.classList.remove("on");
+  const cell = [...$$("#cgrid .cell")].find(el => el.dataset.csel === h);
+  if(cell){
+    cell.classList.add("on");
+    cell.scrollIntoView({block: "nearest", behavior: REDUCED() ? "auto" : "smooth"});
+  }
+  paintCharPanel();
+}
+
+/* The arrows across the grid: left and right through the order, up and down
+   to the cell nearest above or below, across a heading if there is one. */
+function cMove(key){
+  const cells = [...$$("#cgrid .cell")];
+  if(!cells.length) return;
+  const i = cells.findIndex(el => el.dataset.csel === C.sel);
+  if(i < 0){ cPick(cells[0].dataset.csel); return; }
+  let j = i;
+  if(key === "ArrowRight") j = Math.min(cells.length - 1, i + 1);
+  else if(key === "ArrowLeft") j = Math.max(0, i - 1);
+  else{
+    const down = key === "ArrowDown", r = cells[i].getBoundingClientRect(), cx = r.left + r.width / 2;
+    let best = -1, bestRow = Infinity, bestDx = Infinity;
+    cells.forEach((el, n) => {
+      const b = el.getBoundingClientRect();
+      const row = down ? b.top - r.bottom : r.top - b.bottom;
+      if(row < -2) return;
+      const dx = Math.abs(b.left + b.width / 2 - cx);
+      if(row < bestRow - 2 || (Math.abs(row - bestRow) <= 2 && dx < bestDx)){ best = n; bestRow = row; bestDx = dx; }
+    });
+    if(best >= 0) j = best;
+  }
+  if(j === i) return;
+  cPick(cells[j].dataset.csel);
+  /* the focus goes with the pick, so Enter — a press of the cell focused —
+     opens the entry of the one picked */
+  cells[j].focus({preventScroll: true});
+}
+
+/* The character picked, beside the grid: the same panel the tree has — its
+   strokes, reading and senses, what it is built from and what it builds
+   into, the words it is in — and the way to its entry, the deck and its
+   tree. Drawn again only when there is something new to say. */
+function paintCharPanel(){
+  const el = $("#cpanel");
+  if(!el) return;
+  const c = C.sel && CT.g ? CT.g.by.get(C.sel) : null;
+  const on = cWide() && S.charView !== "tree" && !!c && C.shown.includes(C.sel);
+  el.hidden = !on;
+  $("#cstage").classList.toggle("with-panel", on);
+  if(!on){ el.innerHTML = ""; C.writer = null; C.panelKey = ""; return; }
+  const key = [c.h, ctKnown(c.h), CT.deck.get(c.h) || 0, S.level, C.shown.indexOf(c.h), C.shown.length].join("|");
+  if(C.panelKey === key) return;
+  C.panelKey = key;
+  el.innerHTML = cPanelHTML(c);
+  el.querySelector(".ct-i-scroll").scrollTop = 0;
+  C.writer = null;
+  wordsWithChar(c.h, 6).then(words => {
+    const box = $("#cp-words");
+    if(!box || C.panelKey !== key) return;
+    box.innerHTML = words.length ? words.map(w => `
+      <button class="ct-i-word" data-open="word:${esc(w.id)}">
+        <span class="hz">${esc(w.s)}</span><span class="py">${pinyinHTML(w.p)}</span>
+        <span class="ct-i-wen">${esc(w.en[0] || "")}</span>${lvChip(w.lv)}</button>`).join("")
+      : `<p class="ct-i-none">Not written in any word of the syllabus on its own.</p>`;
+  });
+}
+
+function cPanelHTML(c){
+  const known = ctKnown(c.h), inDeck = (CT.deck.get(c.h) || 0) > 0;
+  const status = known === 2 ? `<span class="ct-chip mastered">${CT_STAR}Mastered</span>`
+    : inDeck ? `<span class="ct-chip met">${CT_TICK}In your deck</span>`
+    : known ? `<span class="ct-chip met">${CT_TICK}In your words</span>`
+    : +c.lv > +S.level ? `<span class="ct-chip lock">${CT_LOCK}Above your level</span>` : "";
+  const at = C.shown.indexOf(c.h);
+  const ops = [...String(c.dec || "")].filter(x => IDS[x]);
+  const built = c.comp.length ? `<section class="ct-i-sec">
+      <h4 class="ct-i-h"><span>How it is built</span>${ops.length ? `<small>${esc(IDS[ops[0]])}</small>` : ""}</h4>
+      <div class="ct-i-parts">${c.comp.map(p => {
+        const role = ctRole(c.h, p.c), pa = ctAbout(p.c), open = CT.g.by.has(p.c) && p.c !== c.h;
+        return `<button class="ct-i-part${role ? ` ${role}` : ""}" ${open ? `data-open="char:${esc(p.c)}" title="Open ${esc(p.c)}"`
+          : `data-grow="${esc(p.c)}" title="What is built on ${esc(p.c)}, in the tree"`}>
+          <b class="hz">${esc(p.c)}</b><span><em>${esc(p.g || pa.short || "component")}</em>${role ? `<small>${ctRoleText(role)}</small>`
+            : pa.c ? `<small class="py">${esc(pa.c.p)}</small>` : ""}</span></button>`;
+      }).join(`<i class="ct-i-plus">+</i>`)}</div></section>` : "";
+  const kids = (CT.g.kids.get(c.h) || []).map(h => CT.g.by.get(h)).filter(Boolean).sort((a, b) => +a.lv - +b.lv);
+  const family = kids.length ? `<section class="ct-i-sec">
+      <h4 class="ct-i-h"><span>Builds into</span><small>${num(kids.length)} in the syllabus</small></h4>
+      <div class="ct-i-kids">${kids.slice(0, 21).map(k => `<button class="ct-i-kid hz v${k.lv}${ctKnown(k.h) ? " met" : ""}" data-open="char:${esc(k.h)}"
+        title="${esc(k.h)} ${esc(k.p)} · ${esc(ctShort(k.en[0]))} · HSK ${esc(levelLabel(k.lv))}">${esc(k.h)}</button>`).join("")}${
+        kids.length > 21 ? `<button class="ct-i-more" data-grow="${esc(c.h)}" title="All of them, in the tree">+${num(kids.length - 21)}</button>` : ""}</div>
+    </section>` : "";
+  const facts = [c.sc ? `<span><b>${c.sc}</b> strokes</span>` : "", c.rank ? `<span>frequency <b>#${num(c.rank)}</b></span>` : "",
+    c.rad ? `<span>radical <b class="hz">${esc(c.rad)}</b></span>` : "", c.inWords ? `<span>in <b>${num(c.inWords)}</b> words</span>` : ""].filter(Boolean).join("");
+  return `
+    <div class="ct-i-scroll">
+      <div class="ct-i-kicker">HSK ${esc(levelLabel(c.lv))} · ${num(at + 1)} of ${num(C.shown.length)}</div>
+      <div class="ct-i-hero">
+        <div class="ct-i-glyph">
+          <svg class="ct-i-grid" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0v100M0 50h100M0 0l100 100M100 0 0 100"/></svg>
+          <div class="ct-i-host" id="cp-host"><span class="hz ct-static-glyph">${esc(c.h)}</span></div>
+          <button class="ct-i-play" data-cp="strokes" title="Play the strokes" aria-label="Play the stroke order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
+        </div>
+        <div class="ct-i-id">
+          <span class="ct-i-read py">${pinyinHTML(c.p)}</span>
+          ${c.pAlt.length ? `<small class="ct-i-alt">also <span class="py">${pinyinHTML(c.pAlt.join(", "))}</span></small>` : ""}
+          <div class="ct-i-chips">${lvChip(c.lv)}${status}</div>
+        </div>
+      </div>
+      <p class="ct-i-en">${esc(c.en.slice(0, 3).join("; "))}</p>
+      ${facts ? `<div class="ct-i-facts">${facts}</div>` : ""}
+      ${built}
+      ${family}
+      <section class="ct-i-sec"><h4 class="ct-i-h"><span>In words</span></h4><div class="ct-i-words" id="cp-words"><span class="ct-i-none">…</span></div></section>
+    </div>
+    <div class="ct-i-acts">
+      <button class="btn sm" data-open="char:${esc(c.h)}" title="Everything about ${esc(c.h)} (Enter)">Open entry</button>
+      <button class="ghost sm${inDeck ? " on" : ""}" data-deck="char:${esc(c.h)}:${c.lv}">${inDeck ? `${CT_TICK}In deck` : "Add to deck"}</button>
+      <button class="ghost sm cp-tree" data-grow="${esc(c.h)}" aria-label="Explore in the tree" title="Its family, and what it is made of, in the tree"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9.5" width="5" height="5" rx="1.4"/><rect x="16.5" y="3" width="5" height="5" rx="1.4"/><rect x="16.5" y="9.5" width="5" height="5" rx="1.4"/><rect x="16.5" y="16" width="5" height="5" rx="1.4"/><path d="M7.5 12h9M10.5 12c0-4.5 2-6.5 6-6.5M10.5 12c0 4.5 2 6.5 6 6.5"/></svg></button>
+    </div>`;
+}
+
+/* ---------------- one character ---------------- */
+async function openChar(h){
+  const [c, words, cards, index, all] = await Promise.all([
+    findChar(h), wordsWithChar(h, 18), cardsFor("char", h), getSearch(), getChars(),
+  ]);
+  if(!c) return;
+  const inDeck = cards.length > 0;
+  // Reuse the bundled sentence bank, with a small, level-ordered sample.
+  const sampleWords = words.slice(0, 6);
+  const exampleBanks = new Map(await Promise.all([...new Set(sampleWords.map(w => w.lv))]
+    .map(async lv => [lv, await getExamples(lv)])));
+  const sentences = [], seenSentences = new Set();
+  for(const w of sampleWords){
+    for(const ex of (exampleBanks.get(w.lv) || {})[w.s] || []){
+      if(sentences.length >= 2 || seenSentences.has(ex[0]) || !ex[0].includes(c.h)) continue;
+      seenSentences.add(ex[0]); sentences.push(ex);
+    }
+  }
+  const mastered = cards.some(x => x.mode === "recognize" && isMastered(x));
+  /* A combination that is itself a syllabus word opens its entry. */
+  const wordId = new Map();
+  for(const [id, s] of index) if(!wordId.has(s)) wordId.set(s, id);
+
+  // Components that are themselves HSK characters are worth opening; the rest
+  // are radicals and fragments that have no entry of their own, and open the
+  // tree of what is built on them instead.
+  const known = new Set(all.map(x => x.h));
+  /* Which part gives the meaning and which the sound, and what is built on
+     the character — read off the tree's graph, built here if the tree has
+     not been drawn yet. */
+  if(!CT.g) CT.g = ctGraph(all);
+  const family = (CT.g.kids.get(c.h) || []).map(k => CT.g.by.get(k)).filter(Boolean);
+  /* The traditional form, where it differs — the first where the list gives
+     more than one — drawn in the box by the same switch the app's script
+     setting uses, and opened in that script when the setting says so. */
+  const trad = c.t && c.t !== c.h ? String(c.t).split(/[/|]/)[0].trim() : "";
+  const startTrad = !!trad && S.script === "traditional";
+
+  openDetail(`
+    <div class="char-sheet">
+    <div class="char-side">
+      <div style="text-align:center">
+        ${strokeBoxHTML(228, "dhost")}
+        <div class="act-row" style="justify-content:center;margin-top:11px">
+          <button class="ghost" id="d-animate" title="Watch the strokes in order">Watch</button>
+          <button class="ghost" id="d-quiz" title="Write each stroke with guided feedback">Practise</button>
+          <button class="ghost" id="d-clear" title="Clear the writing area">Clear</button>
+        </div>
+        <p class="writing-tip">Watch the stroke order, then choose Practise and draw each stroke in the box.</p>
+        ${trad ? `<div class="seg script-seg" id="d-script" role="group" aria-label="Script">
+          <button data-script="s" aria-pressed="${!startTrad}"><span class="hz">${esc(c.h)}</span> Simplified</button>
+          <button data-script="t" aria-pressed="${startTrad}"><span class="hz">${esc(trad)}</span> Traditional</button>
+        </div>` : ""}
+        <div style="margin-top:13px">
+          <span class="read py char-reading">${pinyinHTML(c.p)}</span>
+        </div>
+        ${c.pAlt.length ? `<p class="pmeta" style="margin:4px 0 0">also read
+          <span class="py">${pinyinHTML(c.pAlt.join(", "))}</span></p>` : ""}
+        <div class="char-meaning"><span class="lbl">Meaning</span><p>${esc(c.en.slice(0, 3).join("; "))}</p></div>
+      </div>
+
+      <div class="facts" style="justify-content:center">
+        ${lvChip(c.lv)}
+        ${mastered ? `<span class="chip sens4 cstat">${CT_STAR}Mastered</span>` : inDeck ? `<span class="chip sens4 cstat">${CT_TICK}In your deck</span>` : ""}
+      </div>
+
+      <div class="cfacts">
+        ${c.rank ? `<div class="cfact"><b>${num(c.rank)}</b><span>Frequency</span></div>` : ""}
+        ${c.sc ? `<div class="cfact"><b>${c.sc}</b><span>Strokes</span></div>` : ""}
+        ${c.rad ? `<div class="cfact"><b class="hz">${esc(c.rad)}</b><span>Radical${c.radn ? ` ${c.radn}` : ""}</span></div>` : ""}
+        ${c.inWords ? `<div class="cfact"><b>${c.inWords}</b><span>HSK words</span></div>` : ""}
+      </div>
+    </div>
+
+    <div class="char-more">
+      ${c.comp.length || c.ety ? `
+        <span class="lbl sheet-h">Built from</span>
+        ${c.comp.length ? `<div class="parts">${c.comp.map(part => {
+          const openable = known.has(part.c) && part.c !== c.h, role = ctRole(c.h, part.c);
+          return `<button class="part${role ? ` ${role}` : ""}" ${openable ? `data-open="char:${esc(part.c)}"`
+            : `data-grow="${esc(part.c)}" title="What is built on ${esc(part.c)}, in the tree"`}>
+            <span class="pg">${esc(part.c)}</span>
+            <span class="pt"><b>${esc(part.g || "component")}</b>
+            <small>${role ? ctRoleText(role) : openable ? "HSK character" : "component"}</small></span>
+          </button>`;
+        }).join("")}</div>` : ""}
+        ${c.dec ? structureHTML(c.dec) : ""}
+        ${c.ety ? `<details class="dictionary-note"><summary>Dictionary note</summary><p class="ety">${esc(c.ety)}</p></details>` : ""}` : ""}
+      ${characterGuideHTML(c)}
+
+      ${c.ex.length ? `<span class="lbl sheet-h" style="margin-top:4px">Common combinations
+          <span class="sheet-h-note">· the ones in the syllabus open</span></span>
+        <div class="combos">${c.ex.map(e => wordId.has(e)
+          ? `<button class="combo hz" data-open="word:${esc(wordId.get(e))}" title="Open the entry">${esc(e)}</button>`
+          : `<span class="combo hz plain">${esc(e)}</span>`).join("")}</div>` : ""}
+
+      ${family.length ? `<span class="lbl sheet-h" style="margin-top:4px">Built on <b class="hz">${esc(c.h)}</b>
+          <span class="sheet-h-note">· ${num(family.length)} in the syllabus</span></span>
+        <div class="cfam">${family.slice(0, 28).map(k => `<button class="cfam-k hz v${k.lv}" data-open="char:${esc(k.h)}"
+          title="${esc(k.h)} ${esc(k.p)} · ${esc(ctShort(k.en[0]))} · HSK ${esc(levelLabel(k.lv))}">${esc(k.h)}</button>`).join("")}${
+          family.length > 28 ? `<button class="cfam-more" data-grow="${esc(c.h)}">+${num(family.length - 28)} in the tree</button>` : ""}</div>` : ""}
+
+      ${sentences.length ? `<details class="char-context"><summary>Read in context <span>${sentences.length} examples</span></summary>
+        ${sentences.map(([zh, py, en]) => `<div class="char-sentence"><p class="hz" lang="zh-Hans">${esc(zh).split(esc(c.h)).join(`<mark>${esc(c.h)}</mark>`)}</p>${py ? `<p class="py">${pinyinHTML(py)}</p>` : ""}<p>${esc(en)}</p></div>`).join("")}
+      </details>` : ""}
+      ${words.length ? `<span class="lbl sheet-h" style="margin-top:4px">HSK words using <b class="hz">${esc(c.h)}</b></span>
+        <div class="rows char-words" tabindex="0" role="region" aria-label="HSK words using ${esc(c.h)}">${words.map(w => `
+          <button class="erow" data-open="word:${esc(w.id)}">
+            <span class="eh">${esc(w.s)}</span>
+            <span class="ep py">${pinyinHTML(w.p)}</span>
+            <span class="ee">${esc(w.en[0] || "")}</span>
+            <span class="ex">${lvChip(w.lv)}</span>
+          </button>`).join("")}</div>` : ""}
+    </div>
+    </div>
+
+    <div class="acts">
+      <button class="${inDeck ? "no" : "go"}" data-deck="char:${esc(c.h)}:${c.lv}">
+        ${inDeck ? "In your deck · remove" : "Add to review deck"}</button>
+      <button class="no" data-grow="${esc(c.h)}" title="Its family, and what it is made of, in the tree">Explore in the tree</button>
+      <button class="no" data-close>Close</button>
+    </div>`, {sheet: "char"});
+
+  let w = mountWriter("dhost", startTrad ? trad : c.h, {mode: "demo", size: 228});
+  const wire = () => { if(!w) return; $("#d-animate").onclick = w.animate; $("#d-quiz").onclick = w.quiz; $("#d-clear").onclick = w.clear; };
+  wire();
+  const seg = $("#d-script");
+  if(seg) seg.onclick = e => {
+    const b = e.target.closest("button[data-script]");
+    if(!b || b.getAttribute("aria-pressed") === "true") return;
+    seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    $$("#dhost ~ .miss").forEach(m => m.remove());
+    w = mountWriter("dhost", b.dataset.script === "t" ? trad : c.h, {mode: "demo", size: 228});
+    wire();
+  };
+}
+
+/* The ideographic description of how a character is put together — ⿰女子,
+   ⿻刀二 — read out: the operator named in words, the pieces at a size they
+   can be seen at. A nested description (⿱⿰…) is read as its outermost
+   arrangement. */
+const IDS = {
+  "⿰": "left and right", "⿱": "top and bottom", "⿲": "three across", "⿳": "three down",
+  "⿴": "one around another", "⿵": "one over another", "⿶": "one under another", "⿷": "one beside another",
+  "⿸": "one over the top-left", "⿹": "one over the top-right", "⿺": "one under the bottom-left",
+  "⿻": "one over the other", "⿼": "one around the right", "⿽": "one around the bottom",
+  "⿾": "mirrored", "⿿": "turned",
+};
+function structureHTML(dec){
+  const chars = [...String(dec)];
+  const ops = chars.filter(ch => IDS[ch]);
+  const parts = chars.filter(ch => !IDS[ch]);
+  if(!parts.length) return "";
+  const how = ops.length ? IDS[ops[0]] : "";
+  return `<div class="structure" title="${esc(dec)}">
+    <span class="st-lbl">Structure</span>
+    ${ops.length ? `<span class="st-op hz" aria-hidden="true">${esc(ops[0])}</span>` : ""}
+    <span class="st-parts hz">${parts.map(p => `<i>${esc(p)}</i>`).join("<em>+</em>")}</span>
+    ${how ? `<span class="st-how">${esc(how)}</span>` : ""}
+  </div>`;
+}
+
+/* ---------------- the writing card ---------------- */
+
+/* A word tapped on a page or a Talk card, shown as the characters it is
+ * written with: one stroke box per character, side by side, each with its own
+ * reading, sense and the same Animate / Practise / Clear the character entry
+ * has. The strokes play through in order — first character, then the next —
+ * because that is the order the word is written in.
+ *
+ * Its own dialog rather than the detail sheet, so that it can open over an
+ * entry and the entry is still there when it closes.
+ *
+ * @param opts.nav  whether each character offers its full entry. On from the
+ *   reader and Talk; off where the entry would replace what the card opened
+ *   over.
+ * @param opts.tok  the word's token, for the reading and senses at the top.
+ */
+async function openWriting(word, opts = {}){
+  const chars = [...String(word || "")].filter(c => /\p{Script=Han}/u.test(c));
+  if(!chars.length) return;
+  const {nav = false, tok = null} = opts;
+  const entries = await Promise.all(chars.map(findChar));
+  const many = chars.length > 1;
+  const size = many ? 196 : 228;
+
+  const section = (c, e, i) => `
+    <section class="wr-sec">
+      ${strokeBoxHTML(size, `wr-host-${i}`)}
+      <div class="act-row wr-acts">
+        <button class="ghost" data-wr="animate:${i}">Animate</button>
+        <button class="ghost" data-wr="quiz:${i}">Practise</button>
+        <button class="ghost" data-wr="clear:${i}">Clear</button>
+      </div>
+      <div class="wr-read">
+        <span class="hz wr-ch">${esc(c)}</span>
+        ${e ? `<span class="read py">${pinyinHTML(e.p)}</span>` : ""}
+      </div>
+      ${e ? `<p class="wr-en">${esc(e.en.slice(0, 2).join("; "))}</p>
+        <div class="facts wr-facts">
+          ${lvChip(e.lv)}
+          ${e.sc ? `<span class="chip">${e.sc} strokes</span>` : ""}
+          ${e.rad ? `<span class="chip hz">radical ${esc(e.rad)}</span>` : ""}
+        </div>`
+        : `<p class="wr-en pmeta">Not one of the 3,000 syllabus characters.</p>`}
+      ${nav && e ? `<button class="linky wr-more" data-open="char:${esc(c)}">Full entry</button>` : ""}
+    </section>`;
+
+  const dlg = $("#writing");
+  dlg.classList.toggle("many", many);
+  dlg.classList.remove("closing");
+  $("#writing-body").innerHTML = `
+    ${many ? `<div class="wr-head">
+      <div class="wr-word hz">${esc(chars.join(""))}</div>
+      ${tok && tok.p ? `<div class="wr-py py">${pinyinHTML(tok.p)}</div>` : ""}
+      ${tok && tok.en && tok.en.length
+        ? `<p class="wr-sense">${esc((Array.isArray(tok.en) ? tok.en : [tok.en]).slice(0, 2).join("; "))}</p>` : ""}
+      ${tok && tok.lv ? `<div class="facts" style="justify-content:center;margin-top:8px">${lvChip(tok.lv)}</div>` : ""}
+    </div>` : ""}
+    <div class="wr-grid" style="--n:${Math.min(chars.length, 3)}">
+      ${chars.map((c, i) => section(c, entries[i], i)).join("")}
+    </div>
+    <div class="acts">
+      <button class="no" data-wrclose>Close</button>
+    </div>`;
+  if(!dlg.open) dlg.showModal();
+  $("#writing-body").scrollTop = 0;
+
+  /* every one from its outline: each is drawn in its turn, the first at once */
+  const writers = chars.map((c, i) => mountWriter(`wr-host-${i}`, c, {mode: "demo", size, autoplay: false, hidden: true}));
+  /* One after another, the way the word is written. A character with no
+     stroke data simply passes the turn. */
+  const play = i => {
+    const w = writers[i];
+    if(!w) return;
+    w.animate({onComplete: () => { if(i + 1 < writers.length) play(i + 1); }});
+  };
+  play(0);
+
+  $("#writing-body").onclick = e => {
+    const b = e.target.closest("[data-wr]");
+    if(!b) return;
+    const [what, i] = b.dataset.wr.split(":");
+    const w = writers[+i];
+    if(w) w[what]();
+  };
+}
+const closeWriting = () => closeDialog($("#writing"));

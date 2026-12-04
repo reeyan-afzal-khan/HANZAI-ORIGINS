@@ -4,6 +4,8 @@ An offline app for learning to read and write Chinese characters. Start with **C
 
 Progress stays on your device. Settings includes reading preferences, themes, Chinese fonts and the mock test papers' look.
 
+Keyboard shortcuts: `1` Characters, `2` Read, `3` Test, `4` Settings, `?` help. During a mock test the keys belong to the test.
+
 ## The character map
 
 **Characters → Tree** draws a family as a map, left to right, and plays it as a
@@ -90,44 +92,57 @@ logbook belongs to the first profile, and each other profile keeps its own.
 
 ## Run and build
 
-Install Node.js 22 or later (with npm). From the repository root:
+The app is the static site in `web/`. Running it needs [Node.js](https://nodejs.org) 22 or later; the scripts in `scripts/` check for it and do the rest.
+
+On Windows, in PowerShell:
+
+```powershell
+.\scripts\setup.ps1    # checks Node.js, installs the npm packages (Capacitor, for Android)
+.\scripts\run.ps1      # serves web/ at http://localhost:5178 and opens it
+```
+
+On macOS and Linux:
 
 ```sh
-npm install
-npm run serve          # development preview with offline caching disabled
-npm run build          # release/web/
-npm run serve:release  # http://localhost:5179
-npm run build:pages    # release/web/ for GitHub Pages
+sh scripts/setup.sh
+sh scripts/run.sh
+```
+
+`run` serves the app for development, with offline caching off, so a reload always shows the files as they are now. `-Release` (`--release`) serves it as the published site is served, with the service worker, at http://localhost:5179; `-Port N` (`--port N`) picks another port, and `-NoOpen` (`--no-open`) leaves the browser closed. If PowerShell refuses to run scripts, run them as `powershell -ExecutionPolicy Bypass -File .\scripts\run.ps1`.
+
+The same through npm, with the commands for publishing:
+
+```sh
+npm run serve          # development preview, http://localhost:5178
+npm run serve:release  # as published, http://localhost:5179
+npm run build          # stamp web/ before publishing
 npm run check:papers   # check the mock test library
 ```
 
-Edit the site in `release/web/` or open `release/web/index.html` directly. Run `npm run build` before publishing to refresh the offline cache and asset URLs in place. Generated app data is committed, so a normal web build does not require downloading or rebuilding the source data.
+Edit the site in `web/` or open `web/index.html` directly. Run `npm run build` before publishing to refresh the offline cache and asset URLs in place; the Pages workflow runs it as well. Generated app data is committed, so nothing has to be downloaded or regenerated to run, build or publish the app.
 
-`npm run check:papers` checks every mock test paper: IDs, question numbering, answer keys, recordings, picture references and pinyin, then loads each paper into the exam model to check the question flow and scoring. The paper format is described in `release/web/tests/README.md`. The Test tab's code (`release/web/js/test/`) and stylesheet (`test.css`) load the first time the tab opens, so Characters and Read carry none of it.
+`npm run check:papers` checks every mock test paper: IDs, question numbering, answer keys, recordings, picture references and pinyin, then loads each paper into the exam model to check the question flow and scoring. The paper format is described in `web/data/tests/README.md`. The Test tab's code (`web/js/test/`) and stylesheet (`test.css`) load the first time the tab opens, so Characters and Read carry none of it.
 
-The web app ships a Rust WebAssembly engine for the reader (word segmentation, annotated markup, text import and book analysis), the character tree, the character map (each character's word list and the map's layout) and the EPUB fallback decompressor. The page shell stays plain HTML in `release/web/index.html`, so the browser can draw it without waiting for the engine, and small pieces of markup such as the character grid are built in JavaScript, where crossing into WebAssembly would cost more than it saves. After editing files in `src/engine/`, run `rustup target add wasm32-unknown-unknown` and `npm run build:rust`. The generated engine is bundled as a local script so it also loads offline. Run `node tools/check-rust.mjs` in a full Git checkout to compare its output and book-analysis time with the pre-migration version, and the character map's word lists and layout with a plain JavaScript version.
+The web app ships a Rust WebAssembly engine for the reader (word segmentation, annotated markup, text import and book analysis), the character tree, the character map (each character's word list and the map's layout) and the EPUB fallback decompressor. The page shell stays plain HTML in `web/index.html`, so the browser can draw it without waiting for the engine, and small pieces of markup such as the character grid are built in JavaScript, where crossing into WebAssembly would cost more than it saves. The compiled engine is committed as `web/js/web-engine.js`, a local script, so it also loads offline. Its Rust sources, and the tools that rebuild and check it, are kept on the machine that builds (see [Data and assets](#data-and-assets)); where they are, `npm run build` stops if the committed engine is older than its sources.
 
 ## Project layout
 
 ```text
-release/
-  web/          Editable web app used by the browser, GitHub Pages and Capacitor
-    tests/      Mock test papers, their pictures and recordings (about 1.4 GB)
-  android/      Android project and Gradle wrapper
-src/
-  engine/       Rust WebAssembly engine
-  data/         Source dictionaries, HSK lists and example sentences
-  themes/       Source palettes, textures and logo
-  tests/        A source recording kept out of the site
-tools/          Build scripts, development server and verification tools
+web/            The app, edited in place: GitHub Pages publishes it, Android packages it
+  js/           Its code (js/test/ is the Test tab)
+  data/         Everything it loads, and data/tests/: the mock tests' papers,
+                pictures and recordings (about 1.4 GB)
+  themes/  fonts/  icons/  vendor/
+android/        Android project (Capacitor) and Gradle wrapper
+scripts/        Set up, run, build and package the app on Windows, macOS and Linux
 .github/        GitHub Pages workflow
 ```
 
-Edit browser code in `release/web/`. Change dictionaries and artwork under `src/` and use the corresponding npm commands to regenerate the bundled assets. The root contains the npm manifest and lockfile, Capacitor configuration, Git ignore rules and this guide.
+Edit the app in `web/`. The root holds the npm manifest and lockfile (`npm install` puts `node_modules/` beside them, where npm and Capacitor expect it), the Capacitor configuration, the Git settings and this guide. A `.build/` folder beside them, on the machine that builds, holds the tools that generate parts of `web/`; Git ignores it.
 
 ## Android
 
-Install JDK 17 and Android SDK platform 34 with build-tools 34.0.0. Set `JAVA_HOME` and `ANDROID_HOME`, or configure the SDK in `release/android/local.properties`.
+Install JDK 17 and Android SDK platform 34 with build-tools 34.0.0. Set `JAVA_HOME` and `ANDROID_HOME`, or configure the SDK in `android/local.properties`.
 
 ```sh
 npm run android:sync
@@ -135,34 +150,21 @@ npm run android:open
 npm run android:apk
 ```
 
-The APK leaves out the mock tests (`release/web/tests/`, about 1.4 GB): `npm run android:sync` removes them from the synced copy, and the app loads papers, pictures and recordings from the published site instead, so the Test tab needs a connection on Android.
+The APK leaves out the mock tests (`web/data/tests/`, about 1.4 GB): `npm run android:sync` removes them from the synced copy, and the app loads papers, pictures and recordings from the published site instead, so the Test tab needs a connection on Android.
 
-The debug APK is written to `release/android/app/build/outputs/apk/debug/`. The helper selects the Windows or Unix Gradle wrapper automatically. For a release, run `node tools/android.mjs assembleRelease` after syncing. Signing uses `release/android/keystore.properties`; keep signing keys private and backed up.
+The debug APK is written to `android/app/build/outputs/apk/debug/`. The helper selects the Windows or Unix Gradle wrapper automatically. For a release, run `node scripts/android.mjs assembleRelease` after syncing. Signing uses `android/keystore.properties`; keep signing keys private and backed up.
 
-Keep versions aligned in `package.json`, `release/web/js/core.js`, and `release/android/app/build.gradle`; the web build checks them.
+Keep versions aligned in `package.json`, `web/js/core.js`, and `android/app/build.gradle`; the web build checks them.
+
+## Publishing
+
+The Pages workflow checks the mock test library, then builds and publishes `web/` on pushes to `main`. It needs nothing outside the repository. Each build stamps the page, scripts and service worker together to keep cached versions consistent. The service worker keeps the app and the data it has used for offline use, but not the recordings, which stream from the site.
+
+The published site is about 1.4 GB, nearly all of it the recordings. That is over the 1 GB GitHub documents as the limit for a Pages site, but GitHub publishes it.
 
 ## Data and assets
 
-```sh
-npm run sources       # download dictionary sources
-npm run data          # regenerate dictionary, characters and reading examples
-npm run strokes       # offline stroke-order data
-npm run themes
-npm run icons
-npm run fonts         # Python, fonttools and brotli required
-```
-
-The Pages workflow checks the mock test library, then builds and publishes `release/web/` on pushes to `main`. Each build stamps the page, scripts and service worker together to keep cached versions consistent. The service worker keeps the app and the data it has used for offline use, but not the recordings, which stream from the site.
-
-The published site is about 1.4 GB, nearly all of it the recordings. GitHub documents 1 GB as the limit for a Pages site; the HSK Logbook site, with the same recordings, has been published at the same size (1.4 GB).
-
-Keyboard shortcuts: `1` Characters, `2` Read, `3` Test, `4` Settings, `?` help. During a mock test the keys belong to the test.
-
-## Checking the Pages build
-
-`tools/check-pages.cjs` checks HTTP startup, worker-controlled reloads and offline
-reloads. With Playwright configured as for `check-ui.cjs`, build Pages and run
-`node tools/check-pages.cjs http://127.0.0.1:5185/web/ --verify --serve`.
+The dictionary, character data, reading examples, stroke order, radical index, themes, icons, font subsets and the Rust engine in `web/` are generated, and committed as generated. The tools that make them, and the lists, dictionaries, grammar and artwork they read, are kept on the machine that builds (the tools in `.build/`, which has its own README) and are not in the repository. The npm commands for them (`npm run data`, `themes`, `icons`, `fonts`, `build:rust` and the rest) work only where that folder is.
 
 ## Sources
 
@@ -172,4 +174,4 @@ reloads. With Playwright configured as for `check-ui.cjs`, build Pages and run
 - Stroke order: [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data).
 - Character breakdowns: [Make Me A Hanzi](https://github.com/skishore/makemeahanzi), LGPL / Arphic.
 - Frequency and radicals: [hanziDB](https://github.com/ruddfawcett/hanziDB.csv).
-- Font licensing: `release/web/fonts/LICENSES.txt`.
+- Font licensing: `web/fonts/LICENSES.txt`.
