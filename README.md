@@ -55,8 +55,10 @@ The generated data in `web/` is committed, so nothing has to be downloaded to ru
 | [hanziDB](https://github.com/ruddfawcett/hanziDB.csv) | Frequency, stroke counts, radicals | MIT |
 | [Hanzi Writer](https://github.com/chanind/hanzi-writer) 3.7.3 | Stroke animation and writing quizzes | MIT |
 | Rust standard library | The WebAssembly engine | MIT or Apache-2.0 |
-| [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) | The bundled Kai face | SIL OFL 1.1 |
+| [AR PL UKai](https://www.freedesktop.org/wiki/Software/CJKUnifonts) (文鼎PL中楷) | The bundled Kai face | Arphic Public License |
+| [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) | The few characters the Kai lacks | SIL OFL 1.1 |
 | [Zhuque Fangsong](https://github.com/TrionesType/zhuque) | The bundled FangSong face | SIL OFL 1.1 |
+| [Huiwen Mincho Improved](https://github.com/bosswnx/huiwenmincho-improved) (匯文明朝體, by 特里王) | The bundled Huiwen Mincho face | Its author's terms (free use and redistribution); fixes CC0 1.0 |
 | Fraunces, Archivo, Noto Serif SC | Interface type, loaded from Google Fonts | SIL OFL 1.1 |
 
 ## The HSK papers and recordings

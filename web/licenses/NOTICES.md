@@ -68,15 +68,32 @@ into `js/web-engine.js`. Licence: MIT (`MIT.txt`) or Apache-2.0, at your option.
 
 ## Fonts
 
+**AR PL UKai CN** (文鼎PL中楷) 0.2.20080216, (c) Copyright 1994-1999, Arphic Technology Co., Ltd.
+and (c) Copyright 2003-2007 Arne Goetje (https://www.freedesktop.org/wiki/Software/CJKUnifonts),
+from Debian's fonts-arphic-ukai package. `fonts/hskker-kai.woff2`, the Kai face.
+- Licence: Arphic Public License, `ARPHICPL.TXT`. The changed font is freely available under the
+  same licence.
+
 **LXGW WenKai** (霞鹜文楷) Regular v1.522, Copyright 2021-2026 LXGW and Copyright 2020 The Klee
-Project Authors (https://github.com/lxgw/LxgwWenKai). `fonts/hskker-kai.woff2`, the Kai face.
+Project Authors (https://github.com/lxgw/LxgwWenKai). `fonts/hskker-kai-extra.woff2`, the few
+characters the Kai lacks that the app shows.
 
 **Zhuque Fangsong** (朱雀仿宋) Regular v0.212, Copyright (c) 2023, Zhejiang JadeFoci Techonology
 Co. LTD (https://github.com/TrionesType/zhuque). `fonts/hskker-fangsong.woff2`, the FangSong face.
+- Licence, for these two: SIL Open Font License 1.1.
 
-- Licence: SIL Open Font License 1.1, in `fonts/LICENSES.txt` with both copyright notices as the
-  fonts give them.
-- Changed: each cut to the characters the app can show, renamed and converted to WOFF2.
+**Huiwen Mincho Improved** (汇文明朝体 符号修正版), release 20241203
+(https://github.com/bosswnx/huiwenmincho-improved), which is 匯文明朝體 (Huiwen Mincho) by 特里王
+(https://zhuanlan.zhihu.com/p/344103391) with some of its punctuation widened.
+`fonts/hskker-huiwen.woff2`, the Huiwen Mincho face, and `fonts/hskker-huiwen-sample.woff2`, the
+characters of its card in Settings.
+- Licence: its author's terms: free to use, to embed and to pass on, and to make new fonts from,
+  but not to be sold on its own. The fixes are dedicated to the public domain (CC0 1.0).
+
+All four: their licences and copyright notices, as the fonts give them, are in
+`fonts/LICENSES.txt`.
+- Changed: each cut to the characters the app can show, renamed and converted to WOFF2. Each
+  file says so, with the date, in its own name table.
 
 Fraunces, Archivo and Noto Serif SC, and the other faces offered in Settings, are loaded from
 Google Fonts under their own open licences and are not bundled.

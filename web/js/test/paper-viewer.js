@@ -252,7 +252,12 @@
     }
     viewport.addEventListener("pointerup", release);
     viewport.addEventListener("pointercancel", release);
+    // Only the viewport's own capture ending ends a pan. A finger or a pen is held by whatever it lands
+    // on, and when the pan takes the pointer for the viewport that element loses it — an event that
+    // bubbles here, and that used to end the pan on its first move: on a touch screen the page could
+    // only be dragged by its margin.
     viewport.addEventListener("lostpointercapture", (event) => {
+      if (event.target !== viewport) return;
       if (gesture?.id === event.pointerId && gesture.type === "pan" && pointers.size <= 1) release(event);
     });
     // A drag is not a click: don't mark a bubble at the end of a pan.

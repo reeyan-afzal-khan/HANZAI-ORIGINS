@@ -43,14 +43,32 @@
    characters it can show (.build/tools/build-fonts.py, fonts/LICENSES.txt); a
    file is fetched only when a reader picks the face, and a character the
    subset lacks falls through to the next face in the stack, glyph by glyph.
-   The Kai is the app's own file on every device — the same LXGW WenKai
-   everywhere, never a device's idea of "楷体" — so it names no local face. The FangSong
-   asks for the device's own first and the bundled face stands in. */
+   The Kai is the app's own file on every device — the same AR PL UKai
+   everywhere, never a device's idea of "楷体" — so it names no local face.
+   The few characters it lacks that the app shows, rare components from the
+   character breakdowns, come from a second file cut from LXGW WenKai, so that
+   they are a Kai too; its unicode-range is what that file holds, so it is
+   fetched only when one of them is on screen. The FangSong asks for the
+   device's own first and the bundled face stands in. Huiwen Mincho, a face no
+   device has, draws the picker's sample from a file of a few glyphs, so that
+   opening Settings does not fetch the whole face. build-fonts.py writes the
+   two unicode-ranges. */
 @font-face{font-family:"HSKKER Kai";font-weight:400;font-display:swap;
   src:url(./fonts/hskker-kai.woff2) format("woff2")}
+@font-face{font-family:"HSKKER Kai";font-weight:400;font-display:swap;
+  src:url(./fonts/hskker-kai-extra.woff2) format("woff2");
+  unicode-range:U+3406,U+340C,U+342C,U+3430-3431,U+3775,U+382F,U+3886,U+389F,U+38CE,U+4343,U+4DE8,
+    U+536A,U+5383,U+53B7,U+53BD,U+53D5,U+555A,U+5724,U+573C,U+590B,U+5C17,U+5C5A,U+5DF8,U+5E00,
+    U+65C9,U+6637,U+67BC,U+6B68,U+6BB8,U+72BE,U+7550,U+7680,U+7683,U+7F59,U+80B0,U+81FD,U+8C59,
+    U+96BA,U+97E4}
 @font-face{font-family:"HSKKER FangSong";font-weight:400;font-display:swap;
   src:local("FangSong"),local("仿宋"),local("STFangsong"),local("FangSong_GB2312"),
       url(./fonts/hskker-fangsong.woff2) format("woff2")}
+@font-face{font-family:"HSKKER Huiwen";font-weight:400;font-display:swap;
+  src:url(./fonts/hskker-huiwen.woff2) format("woff2")}
+@font-face{font-family:"HSKKER Huiwen";font-weight:400;font-display:swap;
+  src:url(./fonts/hskker-huiwen-sample.woff2) format("woff2");
+  unicode-range:U+20,U+4EBA,U+6728,U+6C34,U+6C38}
 /* scrollbar-gutter: the page's width must not depend on whether the current
    view happens to be taller than the window. Without it, a short view (Home,
    Review, the reading shelf) has no scrollbar and a tall one does, so every
@@ -2365,11 +2383,13 @@ body.immersive .wrap{padding:8px 10px 10px;--wrap-y:18px;gap:9px}
    turning, so taking up a sheet made ready changes nothing the GPU holds:
    its prints were drawn when it was made, not in the turn's first frame. */
 .rd-leaf{position:absolute;z-index:6;pointer-events:none;overflow:visible;will-change:opacity}
-/* A sheet made ready and waiting: laid out in full, drawn not at all. */
-.rd-leaf.warm{opacity:0}
-/* The sheet for turning back is kept laid out but not drawn: most turns go
-   forward, and a drawn sheet is three pages' worth of GPU memory. */
-.rd-leaf.warm.cold{visibility:hidden}
+/* A sheet not shown yet (reader.js, "showing a sheet"): laid out, painted
+   and drawn, but unseen. Not opacity 0: a layer at 0 is one the compositor
+   need not draw, and so need not raster, and a sheet whose page was never
+   rastered shows as an empty page when it is shown. A thousandth is drawn
+   in full and is less than one step of any screen's brightness from the
+   page under it, which is the same page. */
+.rd-leaf.warm{opacity:.001}
 /* Three layers, in order: the page being left, whole; the page being turned
    to, cut to the lifted part; the back of the sheet. Nothing here is clipped
    by clip-path or shaded by filter — the cuts are rotated overflow boxes

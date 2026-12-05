@@ -564,6 +564,15 @@ body.exam-focus .app-header { display: none; }
 .exam-prepare-go h3 { margin-top: 0; }
 .exam-rules { display: grid; gap: 5px; margin: 0; padding-inline-start: 18px; color: var(--text-muted); }
 .exam-prepare-panel .exam-button { margin-top: 4px; }
+/* The start waits for the details (exam.js paintDetails). It stays a button that can be pressed, to be
+   told why; pressed too soon, or once the time is up, the sheet rings each detail still wanted. */
+#exam-begin[aria-disabled="true"] { opacity: .55; }
+#exam-prepare-status[data-wanted] { color: var(--ink); font-weight: 600; }
+.hsk-sheet-box[data-missing] {
+  outline: 2.5px solid var(--status-bad);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--status-bad) 22%, transparent);
+}
 .exam-cover-pane .exam-paper-scroll { overflow: visible; }
 
 /* Before the test on a desktop: the whole screen at once, as the test itself is. What to do runs

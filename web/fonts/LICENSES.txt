@@ -1,20 +1,111 @@
-The Chinese faces bundled with HANZAI-ORIGINS: a Kai, and a FangSong for devices that have none of
-their own. Each is an open font cut to the characters this app can show, renamed and converted to
-WOFF2. The sources and their copyright notices:
+The Chinese faces bundled with HANZAI-ORIGINS: a Kai, with a second file for the few characters it
+lacks; a FangSong, for devices that have none of their own; and Huiwen Mincho. Each is cut from a
+free font to the characters this app can show, renamed and converted to WOFF2. The sources, their
+copyright notices and their licences:
 
   hskker-kai.woff2 ("HSKKER Kai"), cut from
-  LXGW WenKai (霞鹜文楷) Regular v1.522, https://github.com/lxgw/LxgwWenKai
+  AR PL UKai CN (文鼎PL中楷) 0.2.20080216, https://www.freedesktop.org/wiki/Software/CJKUnifonts,
+  from Debian's fonts-arphic-ukai 0.2.20080216.2-6
+    (c) Copyright 1994-1999, Arphic Technology Co., Ltd.
+    (c) Copyright 2003-2007 Arne Goetje <arne@ubuntu.com>
+  Changed: HSKKER Kai is AR PL UKai CN 0.2.20080216, cut to the characters HANZAI-ORIGINS can show, renamed and converted to WOFF2 on 2026-12-06 by .build/tools/build-fonts.py.
+  Licensed, as its source is, under the Arphic Public License, copied below.
+
+  hskker-kai-extra.woff2 ("HSKKER Kai Extra"), cut from
+  LXGW WenKai (霞鹜文楷) Regular v1.522, https://github.com/lxgw/LxgwWenKai;
+  the app's stylesheet adds it to "HSKKER Kai" for the characters it holds
     Copyright 2021-2026 LXGW (https://github.com/lxgw/LxgwWenKai)
     Copyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)
+  Changed: HSKKER Kai Extra is LXGW WenKai Regular v1.522, cut to the characters HANZAI-ORIGINS can show that AR PL UKai CN lacks, renamed and converted to WOFF2 on 2026-12-06 by .build/tools/build-fonts.py.
+  Licensed, as its source is, under the SIL Open Font License, Version 1.1, copied below.
 
   hskker-fangsong.woff2 ("HSKKER FangSong"), cut from
   Zhuque Fangsong (朱雀仿宋) Regular v0.212, https://github.com/TrionesType/zhuque
     Copyright (c) 2023, Zhejiang JadeFoci Techonology Co. LTD
     (https://www.jadefoci.com/)
+  Licensed, as its source is, under the SIL Open Font License, Version 1.1, copied below.
 
-Both are licensed, as their sources are, under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-https://openfontlicense.org
+  hskker-huiwen.woff2 ("HSKKER Huiwen"), cut from
+  Huiwen Mincho Improved (汇文明朝体 符号修正版), release 20241203,
+  https://github.com/bosswnx/huiwenmincho-improved, which is 特里王's
+  匯文明朝體 (Huiwen Mincho) 1.00, https://zhuanlan.zhihu.com/p/344103391,
+  with some of its Chinese punctuation widened to full width
+    匯文明朝體 by 特里王; its copyright string reads "Public Domain"
+    Punctuation widths fixed by bosswnx, who dedicates those changes to the public domain (CC0 1.0)
+  Changed: HSKKER Huiwen is Huiwen Mincho Improved 20241203, cut to the characters HANZAI-ORIGINS can show, renamed and converted to WOFF2 on 2026-12-06 by .build/tools/build-fonts.py.
+  Licensed, as its source is, under the terms its author gives, copied below.
+
+  hskker-huiwen-sample.woff2 ("HSKKER Huiwen Sample"), cut from
+  the same Huiwen Mincho Improved, for the sample the app's font picker shows
+    匯文明朝體 by 特里王; its copyright string reads "Public Domain"
+    Punctuation widths fixed by bosswnx, who dedicates those changes to the public domain (CC0 1.0)
+  Changed: HSKKER Huiwen Sample is Huiwen Mincho Improved 20241203, cut to the characters of the app's font picker sample, 永 水 木 人, renamed and converted to WOFF2 on 2026-12-06 by .build/tools/build-fonts.py.
+  Licensed, as its source is, under the terms its author gives, copied below.
+
+----------------------------------------------------------------------------------------------------
+
+ARPHIC PUBLIC LICENSE
+
+Copyright (C) 1999 Arphic Technology Co., Ltd.
+11Fl. No.168, Yung Chi Rd., Taipei, 110 Taiwan
+All rights reserved except as specified below.
+
+Everyone is permitted to copy and distribute verbatim copies of this license document, but changing it is forbidden.
+
+Preamble
+
+   The licenses for most software are designed to take away your freedom to share and change it. By contrast, the ARPHIC PUBLIC LICENSE specifically permits and encourages you to use this software, provided that you give the recipients all the rights that we gave you and make sure they can get the modifications of this software.
+
+Legal Terms
+
+0. Definitions:
+   Throughout this License, "Font" means the TrueType fonts "AR PL Mingti2L Big5", "AR PL KaitiM Big5" (BIG-5 character set) and "AR PL SungtiL GB", "AR PL KaitiM GB" (GB character set) which are originally distributed by Arphic, and the derivatives of those fonts created through any modification including modifying glyph, reordering glyph, converting format, changing font name, or adding/deleting some characters in/from glyph table.
+
+   "PL" means "Public License".
+
+   "Copyright Holder" means whoever is named in the copyright or copyrights for the Font.
+
+   "You" means the licensee, or person copying, redistributing or modifying the Font.
+
+   "Freely Available" means that you have the freedom to copy or modify the Font as well as redistribute copies of the Font under the same conditions you received, not price. If you wish, you can charge for this service.
+
+1. Copying & Distribution
+   You may copy and distribute verbatim copies of this Font in any medium, without restriction, provided that you retain this license file (ARPHICPL.TXT) unaltered in all copies.
+
+2. Modification
+   You may otherwise modify your copy of this Font in any way, including modifying glyph, reordering glyph, converting format, changing font name, or adding/deleting some characters in/from glyph table, and copy and distribute such modifications under the terms of Section 1 above, provided that the following conditions are met:
+
+   a) You must insert a prominent notice in each modified file stating how and when you changed that file.
+
+   b) You must make such modifications Freely Available as a whole to all third parties under the terms of this License, such as by offering access to copy the modifications from a designated place, or distributing the modifications on a medium customarily used for software interchange.
+
+   c) If the modified fonts normally reads commands interactively when run, you must cause it, when started running for such interactive use in the most ordinary way, to print or display an announcement including an appropriate copyright notice and a notice that there is no warranty (or else, saying that you provide a warranty) and that users may redistribute the Font under these conditions, and telling the user how to view a copy of this License.
+
+   These requirements apply to the modified work as a whole. If identifiable sections of that work are not derived from the Font, and can be reasonably considered independent and separate works in themselves, then this License and its terms, do not apply to those sections when you distribute them as separate works. Therefore, mere aggregation of another work not based on the Font with the Font on a volume of a storage or distribution medium does not bring the other work under the scope of this License.
+
+3. Condition Subsequent
+   You may not copy, modify, sublicense, or distribute the Font except as expressly provided under this License. Any attempt otherwise to copy, modify, sublicense or distribute the Font will automatically retroactively void your rights under this License. However, parties who have received copies or rights from you under this License will keep their licenses valid so long as such parties remain in full compliance.
+
+4. Acceptance
+   You are not required to accept this License, since you have not signed it. However, nothing else grants you permission to copy, modify, sublicense or distribute the Font. These actions are prohibited by law if you do not accept this License. Therefore, by copying, modifying, sublicensing or distributing the Font, you indicate your acceptance of this License and all its terms and conditions.
+
+5. Automatic Receipt
+   Each time you redistribute the Font, the recipient automatically receives a license from the original licensor to copy, distribute or modify the Font subject to these terms and conditions. You may not impose any further restrictions on the recipients' exercise of the rights granted herein. You are not responsible for enforcing compliance by third parties to this License. 
+
+6. Contradiction
+   If, as a consequence of a court judgment or allegation of patent infringement or for any other reason (not limited to patent issues), conditions are imposed on you (whether by court order, agreement or otherwise) that contradict the conditions of this License, they do not excuse you from the conditions of this License. If you cannot distribute so as to satisfy simultaneously your obligations under this License and any other pertinent obligations, then as a consequence you may not distribute the Font at all. For example, if a patent license would not permit royalty-free redistribution of the Font by all those who receive copies directly or indirectly through you, then the only way you could satisfy both it and this License would be to refrain entirely from distribution of the Font.
+
+   If any portion of this section is held invalid or unenforceable under any particular circumstance, the balance of the section is intended to apply and the section as a whole is intended to apply in other circumstances. 
+
+7. NO WARRANTY
+   BECAUSE THE FONT IS LICENSED FREE OF CHARGE, THERE IS NO WARRANTY FOR THE FONT, TO THE EXTENT PERMITTED BY APPLICABLE LAW. EXCEPT WHEN OTHERWISE STATED IN WRITING THE COPYRIGHT HOLDERS OR OTHER PARTIES PROVIDE THE FONT "AS IS" WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESSED OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE. THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE FONT IS WITH YOU. SHOULD THE FONT PROVE DEFECTIVE, YOU ASSUME THE COST OF ALL NECESSARY SERVICING, REPAIR OR CORRECTION.
+
+8. DAMAGES WAIVER
+   UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING, IN NO EVENT WILL ANY COPYRIGHTT HOLDERS, OR OTHER PARTIES WHO MAY COPY, MODIFY OR REDISTRIBUTE THE FONT AS PERMITTED ABOVE, BE LIABLE TO YOU FOR ANY DIRECT, INDIRECT, CONSEQUENTIAL, INCIDENTAL, SPECIAL OR EXEMPLARY DAMAGES ARISING OUT OF THE USE OR INABILITY TO USE THE FONT (INCLUDING BUT NOT LIMITED TO PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA OR PROFITS; OR BUSINESS INTERRUPTION), EVEN IF SUCH HOLDERS OR OTHER PARTIES HAVE BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+(The same text, unaltered, is ../licenses/ARPHICPL.TXT.)
+
+----------------------------------------------------------------------------------------------------
 
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------
@@ -101,3 +192,28 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+The OFL is also available with a FAQ at https://openfontlicense.org
+
+----------------------------------------------------------------------------------------------------
+
+HUIWEN MINCHO (匯文明朝體)
+
+Its author, 特里王, published Huiwen Mincho at https://zhuanlan.zhihu.com/p/344103391 with these
+terms (section 4, 授權聲明):
+
+  ■匯文明朝體授權聲明
+  此字體可免費用於印刷、顯示、嵌入電子文檔、設備。
+  此字體可自由轉發。
+  可以將此字體作為更大規模的套裝軟件的一部分來銷售。
+  （但不可單獨將此字體文件作爲商品轉賣）
+  可以使用此字體開發新字體。
+
+That is: the font may be used free of charge for printing and display, and embedded in electronic
+documents and in devices; it may be passed on freely; it may be sold as part of a larger software
+package, but the font file may not be sold on its own; and it may be used to make new fonts. The
+author took these terms from Oradano明朝, the font Huiwen Mincho was built inside, and gives
+Huiwen Mincho the same.
+
+Huiwen Mincho Improved, https://github.com/bosswnx/huiwenmincho-improved, dedicates its own
+changes to the public domain under CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

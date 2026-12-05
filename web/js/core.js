@@ -15,7 +15,7 @@ const APP_VERSION = "1.28.0";
 /* Which build of it: a hash of everything shipped, stamped by scripts/build.mjs
    into this, index.html and sw.js alike — the page checks it is running its
    own build's code (index.html, heal). A working copy says __BUILD__. */
-const APP_BUILD = "f787d1933e0d";
+const APP_BUILD = "ae756ee08319";
 const BUILT = !APP_BUILD.startsWith("__");
 
 /* The themes. Each lives as a JSON file in themes/skins/ and reaches the page
@@ -467,8 +467,8 @@ function renderTextures(){
 /* The faces on offer. Three kinds: ones Google Fonts serves, fetched on demand
    the first time they are chosen (and cached by the browser thereafter — the
    app runs offline and a missing web font simply falls through the stack),
-   the Kai and the FangSong the app carries itself, and ones the device
-   carries (Georgia, System).
+   the Kai, the FangSong and Huiwen Mincho the app carries itself, and ones
+   the device carries (Georgia, System).
 
    The English stacks end without a generic family on purpose: in the page
    they are always followed by the Chinese stack (see --font-text in the CSS),
@@ -480,21 +480,33 @@ const FONTS = {
   zh: [
     {id:"noto-serif", name:"Noto Serif SC", note:"Song · 宋体 · the default",
      stack:'"Noto Serif SC",serif', gf:"Noto+Serif+SC:wght@400;500;600"},
-    /* "HSKKER Kai" is LXGW WenKai, cut down, which the app carries: the same
-       Kai on every device. A character it lacks comes from a whole LXGW
-       WenKai where the device has one, else from the device's own Kai.
+    /* "HSKKER Kai" is AR PL UKai (文鼎PL中楷), cut down, which the app
+       carries: the same Kai on every device, a printed Kai like KaiTi, and
+       the face the stroke animations are drawn from. The few rare components
+       it lacks come from a second file of LXGW WenKai under the same name. A
+       character neither has comes from a whole UKai where the device has
+       one, else from the device's own Kai.
        "HSKKER FangSong" is the device's own face where it has one and a face
        shipped with the app where it does not — see the @font-face rules at
        the top of styles.css. `face` is what applyFonts() asks the browser to
        load, so a file that cannot be had is reported rather than silent.
        The id is still "kaiti", from when the Kai was KaiTi, so a saved
        choice finds it. */
-    {id:"kaiti", name:"LXGW WenKai", note:"Kai · 霞鹜文楷", face:"HSKKER Kai",
-     stack:'"HSKKER Kai","LXGW WenKai",KaiTi,"Kaiti SC","Kaiti TC",STKaiti,"楷体","Noto Serif SC",serif'},
+    {id:"kaiti", name:"AR PL UKai", note:"Kai · 文鼎PL中楷", face:"HSKKER Kai",
+     stack:'"HSKKER Kai","AR PL UKai CN",KaiTi,"Kaiti SC","Kaiti TC",STKaiti,"楷体","Noto Serif SC",serif'},
     {id:"noto-sans", name:"Noto Sans SC", note:"Hei · 黑体",
      stack:'"Noto Sans SC",system-ui,sans-serif', gf:"Noto+Sans+SC:wght@400;500;700"},
     {id:"fangsong", name:"FangSong", note:"仿宋 · yours, or 朱雀仿宋", face:"HSKKER FangSong",
      stack:'"HSKKER FangSong",FangSong,"FangSong_GB2312",STFangsong,"仿宋","AR PL UMing CN","Noto Serif SC",serif'},
+    /* Huiwen Mincho (匯文明朝體), the type of books printed in the 1950s and
+       60s, which the app carries too, fetched the first time it is picked.
+       Every simplified character is the simplified character, but many are
+       drawn in the shapes type had before the 1965 standard, which are often
+       the traditional shapes (内 as 內, 别 as 別): the note and the text above
+       the picker say so. The few rare characters it lacks come from Noto
+       Serif SC. */
+    {id:"huiwen", name:"Huiwen Mincho", note:"Ming · 汇文明朝体 · 1950s shapes", face:"HSKKER Huiwen",
+     stack:'"HSKKER Huiwen","Noto Serif SC",serif'},
     {id:"xiaowei", name:"ZCOOL XiaoWei", note:"站酷小薇 · display serif",
      stack:'"ZCOOL XiaoWei","Noto Serif SC",serif', gf:"ZCOOL+XiaoWei"},
     {id:"mashanzheng", name:"Ma Shan Zheng", note:"马善政 · brush",

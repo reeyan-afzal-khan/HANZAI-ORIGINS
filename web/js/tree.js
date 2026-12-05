@@ -1992,7 +1992,9 @@ function ctWire(){
   };
   box.addEventListener("pointerup", up);
   box.addEventListener("pointercancel", up);
-  box.addEventListener("lostpointercapture", e => { if(pts.has(e.pointerId) && e.pointerType !== "mouse") up(e); });
+  /* The map's own capture only: a finger is held by whatever it lands on,
+     and that losing it to the map as the drag starts is not the drag ending. */
+  box.addEventListener("lostpointercapture", e => { if(e.target === box && pts.has(e.pointerId) && e.pointerType !== "mouse") up(e); });
 
   /* a click: a command runs, something on the map is picked; a click that
      ends a drag does nothing. An entry or the deck is the page's to take. */

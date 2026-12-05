@@ -2604,7 +2604,9 @@ function shadeStrip(cls){
  * @param opts.top  lift the top corner rather than the bottom one
  * @param opts.to   the page the sheet turns to, when it is in this chapter:
  *                  its print is copied now, and the sheet is complete at once
- * @param opts.warm build the sheet hidden, to be taken up later by a turn
+ *
+ * The sheet goes into the page unseen, lying flat, and is shown once it has
+ * been drawn (see "showing a sheet", below).
  */
 function buildLeaf(dir, opts = {}){
   const host = $("#rd-prose");
@@ -2625,10 +2627,7 @@ function buildLeaf(dir, opts = {}){
   root.dataset.dir = next ? "next" : "prev";
   root.dataset.mode = mode;
   root.setAttribute("aria-hidden", "true");
-  /* A sheet made ready is drawn, invisibly, so that taking it up costs no
-     painting — except the one for turning back, which waits undrawn. */
-  if(opts.warm) root.classList.add("warm");
-  if(opts.warm && !next) root.classList.add("cold");
+  root.classList.add("warm");
 
   /* The front: the page being left, whole. */
   const front = el("rd-front");
@@ -2687,6 +2686,11 @@ function buildLeaf(dir, opts = {}){
                 chapter: R.chapter, page: R.page};
   setCorner(leaf, !!opts.top);
   if(mode === "slide"){ under.remove(); flap.remove(); }
+  /* Flat, so only the front is drawn while the sheet waits: the under-layer
+     and the flap are put away until the corner lifts, and drawing them now
+     would be two more pages of the GPU's memory for nothing. */
+  setLeaf(leaf, 0);
+  unseen(leaf);
   /* The print of the page being turned to, on the under-layer and the
      verso: one copy, cloned, because the two show the same page. Given the
      page now when it is in this chapter; otherwise the caller fills it once
@@ -2729,11 +2733,13 @@ function setCorner(leaf, top){
  * moves, on a tablet, that is a third of a second of nothing happening and
  * then a fold that leaps to the hand. So it is done beforehand: once a page
  * has settled, in the idle time after it, a sheet for turning forward and
- * one for turning back are built and kept hidden, laid out and complete,
- * and a turn takes one up and shows it. Anything that changes the page
- * under them throws them away; the next idle moment builds them again. A
- * turn that runs into another chapter has no page to copy yet and is built
- * on the spot as before. */
+ * one for turning back are built and kept hidden, laid out and drawn, and a
+ * turn takes one up and shows it. Anything that changes the page under them
+ * throws them away; the next idle moment builds them again. A sheet that
+ * turns into another chapter is made ready the same way, all but the print
+ * of the page it turns to, which is not laid out yet: it is given that when
+ * it is turned. Only a turn that comes before the idle moment builds its
+ * sheet on the spot. */
 const WARM = {leaves: {}, key: "", timer: 0};
 
 function warmKey(){
@@ -2745,7 +2751,7 @@ function dropWarm(){
   for(const k of Object.keys(WARM.leaves)){ WARM.leaves[k].root.remove(); delete WARM.leaves[k]; }
   WARM.key = "";
 }
-function scheduleWarm(delay = 260){
+function scheduleWarm(delay = 120){
   clearTimeout(WARM.timer);
   WARM.timer = setTimeout(() => {
     const go = () => safely("prepare the page turn", warmLeaves);
@@ -2766,26 +2772,62 @@ function warmLeaves(){
   /* One sheet per idle moment, forward first — two at once is a pause a
      reader can feel just after the page has landed. */
   for(const dir of [1, -1]){
-    if(WARM.leaves[dir]) continue;
-    const to = R.page + dir;
-    if(to < 0 || to >= R.pages) continue;   // the next chapter: built when it is turned to
-    WARM.leaves[dir] = buildLeaf(dir, {to, warm: true});
-    if(!WARM.leaves[-dir] && R.page - dir >= 0 && R.page - dir < R.pages) scheduleWarm(120);
+    if(WARM.leaves[dir] || !canTurn(dir)) continue;
+    WARM.leaves[dir] = buildLeaf(dir, {to: pageAhead(dir)});
+    if(!WARM.leaves[-dir] && canTurn(-dir)) scheduleWarm(120);
     return;
   }
 }
+/* The page a turn goes to, when it is in this chapter; null when the turn
+   runs into the next one, whose pages are not laid out yet. */
+function pageAhead(dir){
+  const to = R.page + dir;
+  return to >= 0 && to < R.pages ? to : null;
+}
 
 /* The sheet for a turn: the one made ready, if it is still the right one,
-   or one built now. */
+   or one built now. Either way it is not shown yet (showLeaf). */
 function makeLeaf(dir, opts = {}){
   const warm = WARM.leaves[dir];
   if(warm && WARM.key === warmKey()){
     delete WARM.leaves[dir];
-    warm.root.classList.remove("warm", "cold");
     setCorner(warm, !!opts.top);
     return warm;
   }
-  return buildLeaf(dir, opts);
+  return buildLeaf(dir, {...opts, to: pageAhead(dir)});
+}
+
+/* ---- showing a sheet ----
+ *
+ * A sheet is shown only once the GPU has drawn it. Put into the page and
+ * shown in the same frame, as a sheet built on the spot used to be, it
+ * showed for a frame or several as an empty page: a page on a tablet is a
+ * great many pixels, and they were not drawn yet — the flicker of a page
+ * turned quickly, or back, or into the next chapter. So every sheet goes
+ * into the page drawn but unseen (styles.css .rd-leaf.warm), and is shown
+ * once two frames and SHOW_AFTER milliseconds have passed — time enough to
+ * draw a page. A sheet made ready in idle time waited long ago, and shows
+ * at once. */
+const SHOW_AFTER = 70;
+function unseen(leaf){
+  leaf.drawn = false;
+  leaf.drawing = new Promise(resolve => {
+    /* Also how a turn that is hurried along stops waiting. */
+    leaf.hurry = () => { leaf.drawn = true; resolve(); };
+    requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(leaf.hurry), SHOW_AFTER));
+    setTimeout(leaf.hurry, SHOW_AFTER + 500);   // frames stop in a hidden tab
+  });
+}
+/* For a hand: shows the sheet in hand and does `then` — at once, in this
+   task, if it is drawn already; otherwise as soon as it is. Comes to false,
+   having shown and done nothing, if the sheet was put away meanwhile. */
+function showLeaf(leaf, then){
+  const go = () => {
+    if(TURN.leaf !== leaf) return false;
+    leaf.root.classList.remove("warm");
+    return then();
+  };
+  return leaf.drawn ? go() : leaf.drawing.then(go);
 }
 
 /* Where the corner goes when a clock, not a hand, is turning the page: from
@@ -2966,6 +3008,17 @@ async function turnPage(dir){
   document.body.classList.add("turning");
   const leaf = TURN.leaf = makeLeaf(dir);
   setLeaf(leaf, 0);
+  if(!leaf.drawn){
+    /* A press while the sheet still waits to be drawn: this turn lands there
+       and then, unseen, and that press turns the next. */
+    let hurried = false;
+    const wait = TURN.arc = {finish: () => { hurried = true; leaf.hurry(); }};
+    await leaf.drawing;
+    if(TURN.arc === wait) TURN.arc = null;
+    if(TURN.leaf !== leaf) return;   // put away meanwhile: the book closed, the view changed
+    if(hurried){ await goPage(dir); dropLeaf(); return; }
+  }
+  leaf.root.classList.remove("warm");
   await goPage(dir);
   leaf.fillFlap();
   await arcLeaf(leaf, 460);
@@ -3010,8 +3063,14 @@ function bindPageSwipe(){
       const leaf = TURN.leaf = makeLeaf(dir, {top});
       d.grab = {x: (d.x0 - d.rect.left) - leaf.P0.x, y: (d.y0 - d.rect.top) - leaf.P0.y};
       setLeaf(leaf, 0);
-      /* The next page, under the sheet, while it is flat — then onto the back. */
-      goPage(dir).then(() => { if(TURN.leaf === leaf) leaf.fillFlap(); });
+      /* The next page, under the sheet, once the sheet shows over it — then
+         onto the back. A sheet still being drawn follows the hand unseen
+         meanwhile, and shows where the hand has got to. */
+      d.shown = Promise.resolve(showLeaf(leaf, () => {
+        d.begun = true;
+        if(d.at) setLeafPoint(leaf, d.at);
+        return goPage(dir).then(() => { if(TURN.leaf === leaf) leaf.fillFlap(); return true; });
+      }));
       return;
     }
     e.preventDefault();
@@ -3043,6 +3102,13 @@ function bindPageSwipe(){
     const complete = leaf.p > 0.2 || flung;
     const remaining = complete ? 1 - leaf.p : leaf.p;
     const ms = Math.max(160, Math.min(420, remaining * 560 + 100));
+    if(!d.begun){
+      /* Let go before the sheet could show: nothing has changed under it.
+         A turn goes over as soon as it shows; anything less was no turn. */
+      if(complete) d.shown.then(ok => { if(ok && TURN.leaf === leaf) return glideLeaf(leaf, 1, ms).then(dropLeaf); });
+      else dropLeaf();
+      return;
+    }
     if(complete){
       glideLeaf(leaf, 1, ms).then(dropLeaf);
     }else{
@@ -3290,8 +3356,11 @@ function bindSelection(){
   };
   host.addEventListener("pointerup", finish);
   host.addEventListener("pointercancel", finish);
-  /* Losing the pointer to the system mid-selection keeps what was selected. */
-  host.addEventListener("lostpointercapture", e => { if(SEL.live) finish(e); });
+  /* Losing the pointer to the system mid-selection keeps what was selected.
+     The page's own capture only: a finger is held by the word it lands on,
+     and that word losing it to the page as the selection starts is not the
+     selection ending. */
+  host.addEventListener("lostpointercapture", e => { if(SEL.live && e.target === host) finish(e); });
 
   /* The long press is a selection, not a request for the browser's menu. */
   host.addEventListener("contextmenu", e => {

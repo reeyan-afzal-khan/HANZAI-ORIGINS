@@ -22,7 +22,7 @@
  * those are cache-first and filled on demand rather than up front: precaching
  * 12.5 MB of stroke data on install would make the first launch unusable.
  */
-const CACHE = "hskker-f787d1933e0d";
+const CACHE = "hskker-ae756ee08319";
 /* scripts/build.mjs replaces __BUILD__ with a hash of everything it ships.
    Running from app/ directly, that substitution has not happened — so the
    cache name would be the same string for every edit, and the worker would
@@ -45,10 +45,16 @@ const ASSETS = CODE.concat(["./manifest.webmanifest", "./icons/icon-192.png",
                             "./icons/favicon.ico", "./icons/favicon-16.png",
                             "./icons/favicon-32.png", "./icons/apple-touch-icon.png",
                             "./data/meta.js",
-                            /* The two faces the app carries: small enough to
-                               take at install, so a face picked offline is
-                               there rather than falling through. */
-                            "./fonts/hskker-kai.woff2", "./fonts/hskker-fangsong.woff2"]);
+                            /* The Kai and the FangSong the app carries, with
+                               the Kai's few extra characters: taken at
+                               install, so a face picked offline is there
+                               rather than falling through. Huiwen Mincho, at
+                               5.6 MB and a face few will pick, is not: it is
+                               kept the first time it is used (the last branch
+                               of the fetch handler). Only the glyphs its card
+                               in Settings shows are taken now. */
+                            "./fonts/hskker-kai.woff2", "./fonts/hskker-kai-extra.woff2",
+                            "./fonts/hskker-fangsong.woff2", "./fonts/hskker-huiwen-sample.woff2"]);
 
 /* What the worker fetches for itself goes to the server, not to the browser's
    HTTP cache: "no-cache" asks whether the copy held is current, a 304 with no

@@ -780,6 +780,82 @@
     attempt.sheet = values;
     const line = find("exam-cover-page").querySelector(".hsk-cover-candidate dd");
     if (line) line.textContent = values.name || "　";
+    paintDetails();
+  }
+
+  // The top of the answer sheet is filled in before the recording starts, as the invigilator sees to in
+  // the exam room: every detail, and the admission ticket's two numbers copied as they are printed. The
+  // test waits for it, past the five minutes if it must. Each detail: its field, its name, when it's in.
+  const SHEET_DETAILS = [
+    ["name", "your name", (value) => value !== ""],
+    ["roll", "candidate number", (value) => /^\d{5}$/.test(value)],
+    ["age", "age", (value) => /^\d{2}$/.test(value)],
+    ["nationality", "nationality code", (value) => /^\d{3}$/.test(value)],
+    ["gender", "gender", (value) => value !== ""],
+    ["centre", "test centre", (value) => /^\d{3}$/.test(value)],
+    ["heritage", "Chinese heritage", (value) => value !== ""],
+    ["study", "time learning Chinese", (value) => value !== ""],
+  ];
+  function sheetGaps() {
+    const sheet = attempt?.sheet ?? {};
+    const ticket = attempt?.ticket;
+    const missing = [];
+    const wrong = [];
+    for (const [field, , filled] of SHEET_DETAILS) {
+      const value = String(sheet[field] ?? "").trim();
+      if (!filled(value)) missing.push(field);
+      else if (ticket && field in ticket && value !== ticket[field]) wrong.push(field);
+    }
+    return { missing, wrong, done: !missing.length && !wrong.length };
+  }
+
+  const listOf = (words) => words.length < 2 ? words.join("") : words.slice(0, -1).join(", ") + " and " + words.at(-1);
+
+  // Says what the sheet still wants, under the start, as it is filled in; and once the start has been
+  // asked for too soon, or the time is up, rings each detail still wanted on the sheet itself.
+  function paintDetails() {
+    if (attempt?.phase !== "prepare") return;
+    const { missing, wrong, done } = sheetGaps();
+    const timeUp = attempt.deadline <= Date.now();
+    const named = (fields) => listOf(fields.map((field) => SHEET_DETAILS.find(([name]) => name === field)[1]));
+    let text;
+    if (done) {
+      text = timeUp ? "Time is up and your details are in: start the listening." : "Your details are filled in.";
+    } else {
+      const parts = [];
+      if (missing.length) parts.push("Still to fill in: " + named(missing) + ".");
+      if (wrong.length) parts.push("Your " + named(wrong) + (wrong.length > 1 ? " don’t" : " doesn’t") + " match your admission ticket.");
+      text = (timeUp ? "Time is up. " : "") + parts.join(" ");
+    }
+    const ring = attempt.checked || timeUp;
+    const status = find("exam-prepare-status");
+    if (status.textContent !== text) status.textContent = text;
+    status.toggleAttribute("data-wanted", ring && !done);
+    find("exam-begin").setAttribute("aria-disabled", String(!done));
+    const head = find("exam-sheet-head");
+    for (const [field] of SHEET_DETAILS) {
+      const box = head.querySelector(field === "name" ? ".hsk-sheet-namebox" : `.hsk-sheet-box[data-field="${field}"]`);
+      box?.toggleAttribute("data-missing", ring && (missing.includes(field) || wrong.includes(field)));
+    }
+    head.querySelector(".hsk-sheet-write")?.setAttribute("aria-invalid", String(ring && missing.includes("name")));
+  }
+
+  // Start listening now: at once if the details are in; if not, the sheet shows what is still wanted and
+  // the first of it, in the sheet's own order, is taken up.
+  function requestStart() {
+    if (attempt?.phase !== "prepare") return;
+    if (sheetGaps().done) {
+      startListening();
+      return;
+    }
+    attempt.checked = true;
+    paintDetails();
+    const box = find("exam-sheet-head").querySelector("[data-missing]");
+    if (!box) return;
+    const control = [...box.querySelectorAll(".hsk-sheet-write, .hsk-sheet-cell")].find((input) => !input.value)
+      ?? box.querySelector("input");
+    control?.focus({ preventScroll: true });
+    box.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
   // What the sheet starts with: the profile's name, and with auto-fill on everything else entered once in
@@ -810,7 +886,7 @@
     }
     target.replaceChildren(prepare
       ? "Filling these in before every test? Turn on auto-fill in Settings › Mock tests and enter them once; they’re filled in for you from then on."
-      : "You’ll fill in your details at the top of the answer sheet, as in the exam room. To skip that, ");
+      : "You’ll fill in your details at the top of the answer sheet, as in the exam room; the test starts once they’re all in. To skip that, ");
     if (!prepare) {
       const link = element("button", "exam-link", "turn on auto-fill");
       link.value = "settings";
@@ -837,6 +913,7 @@
     resetAudio();
     loadListening();
     const ticket = HSKTest.ticket();
+    attempt.ticket = ticket;
     attempt.sheet = startingSheet(ticket, paper.exam.level);
     renderCoverPage(find("exam-cover-page"), { paper: paper.exam, notes: coverNotes(paper.exam, format), candidate: attempt.sheet.name });
     HSKTest.renderSheetHead(find("exam-sheet-head"), { level: paper.exam.level, values: attempt.sheet, onChange: updateSheet });
@@ -847,6 +924,8 @@
     find("exam-rule-transfer").textContent = "When the recording ends you have " + format.transfer
       + " minutes to finish marking your listening answers.";
     find("exam-prepare-status").textContent = "";
+    find("exam-prepare-label").textContent = "Listening in";
+    paintDetails();
     setScreen("prepare");
     find("exam-sheet-head").scrollTop = 0;
     find("exam-cover-page").scrollTop = 0;
@@ -910,8 +989,18 @@
     if (!attempt) return;
     let now = Date.now();
     if (attempt.phase === "prepare") {
-      if (attempt.deadline <= now) startListening();
-      else setClock(find("exam-prepare-clock"), (attempt.deadline - now) / 1000);
+      if (attempt.deadline > now) setClock(find("exam-prepare-clock"), (attempt.deadline - now) / 1000);
+      else if (attempt.timeUp) return;
+      else if (sheetGaps().done) startListening();
+      else {
+        // The time is up with the details not yet in. The recording waits for them, and then for the
+        // start to be pressed: starting by itself the moment the last one went in would start it on the
+        // first letter of a name.
+        attempt.timeUp = true;
+        setClock(find("exam-prepare-clock"), 0);
+        find("exam-prepare-label").textContent = "Time is up";
+        paintDetails();
+      }
       return;
     }
     if (screen !== "sitting") return;
@@ -1587,7 +1676,7 @@
   find("exam-analytics").addEventListener("keydown", pickLogbookLevel);
   find("exam-reload").addEventListener("click", loadCatalog);
   find("exam-notice-close").addEventListener("click", () => showNotice(""));
-  find("exam-begin").addEventListener("click", startListening);
+  find("exam-begin").addEventListener("click", requestStart);
   find("exam-prepare-cancel").addEventListener("click", requestCancel);
   find("exam-cancel").addEventListener("click", requestCancel);
   find("exam-back").addEventListener("click", () => goTo(papersRoute));
