@@ -1,11 +1,20 @@
 The Chinese faces bundled with HANZAI-ORIGINS: a Kai, and a FangSong for devices that have none of
-their own. Each is a subset (about 9,000 characters) of its source, renamed; the sources are:
+their own. Each is an open font cut to the characters this app can show, renamed and converted to
+WOFF2. The sources and their copyright notices:
 
-  hskker-kai.woff2       KaiTi (楷体) 5.01 — © Beijing ZhongYi Electronics Co., 1995-2005. The owner's own copy of the Windows face, supplied as data/fonts/KaiTi.ttf; not an open font, and not for redistribution beyond this app.
-  hskker-fangsong.woff2  Zhuque Fangsong (朱雀仿宋) Regular v0.212 — Copyright 2023 JadeFoci (https://github.com/TrionesType/zhuque). SIL Open Font License 1.1.
+  hskker-kai.woff2 ("HSKKER Kai"), cut from
+  LXGW WenKai (霞鹜文楷) Regular v1.522, https://github.com/lxgw/LxgwWenKai
+    Copyright 2021-2026 LXGW (https://github.com/lxgw/LxgwWenKai)
+    Copyright 2020 The Klee Project Authors (https://github.com/fontworks-fonts/Klee)
 
-The open faces are under the SIL Open Font License 1.1 (LXGW WenKai additionally permits
-subsetted web-font versions to keep its Reserved Font Names; this build renames anyway):
+  hskker-fangsong.woff2 ("HSKKER FangSong"), cut from
+  Zhuque Fangsong (朱雀仿宋) Regular v0.212, https://github.com/TrionesType/zhuque
+    Copyright (c) 2023, Zhejiang JadeFoci Techonology Co. LTD
+    (https://www.jadefoci.com/)
+
+Both are licensed, as their sources are, under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
 
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------

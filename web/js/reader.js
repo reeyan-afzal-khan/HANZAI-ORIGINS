@@ -2287,9 +2287,58 @@ function setReadFocus(on){
   }
   toast(S.readFocus ? "Full screen — F or Esc to leave" : "Back to the window");
 }
-/* The class follows the state: full screen is only ever a book's, so a
-   closed book or another tab takes it off, and the button says which. */
+/* Tablet mode: the page side of full screen and a little more, with none
+   of the platform's part. The app's header goes, the reader's bar of
+   buttons folds away above the page, and the page takes their room; the
+   browser and the phone's status bar stay as they are. The foot of the page
+   stays, and the way back is on it. */
+function setReadTablet(on){
+  S.readTablet = !!on; save();
+  applyReadFocus();
+  if(R.book && S.view === "read")
+    toast(S.readTablet ? "Tablet mode — the handle at the top shows the tools; T or Esc to leave" : "The bars are back");
+  if(!S.readTablet) $("#rd-tablet")?.focus({preventScroll: true});
+}
+/* The folded bar, brought down over the top of the page. Pointing at the
+   handle brings it down and moving off it and the bar lets it go again; a
+   tap, a click or Enter brings it down to stay until the page is pressed,
+   the focus leaves it, or Esc. It stays while the reading settings that
+   drop from it are open. */
+const PEEK = {timer: 0, held: false};
+function tabletPeek(on, opts = {}){
+  clearTimeout(PEEK.timer);
+  on = !!on && document.body.classList.contains("rd-tablet");
+  if(!on && !$("#rd-panel").classList.contains("hidden")) setReaderPanel(false);
+  document.body.classList.toggle("rd-peeking", on);
+  PEEK.held = on && !!opts.hold;
+  $("#rd-peek")?.setAttribute("aria-expanded", String(on));
+  if(on){ fitReadBar(); if(opts.focus) $("#rd-back")?.focus({preventScroll: true}); }
+  else if(opts.focus) $("#rd-peek")?.focus({preventScroll: true});
+}
+const tabletPeeking = () => document.body.classList.contains("rd-peeking");
+/* let go a moment after the pointer leaves, unless it comes back or the bar is in use */
+function tabletPeekLater(){
+  clearTimeout(PEEK.timer);
+  PEEK.timer = setTimeout(() => {
+    const bar = $("#rd-bar");
+    if(PEEK.held || !$("#rd-panel").classList.contains("hidden")) return;
+    if(bar && (bar.matches(":hover") || bar.contains(document.activeElement))) return;
+    tabletPeek(false);
+  }, 450);
+}
+/* The classes follow the state: full screen and tablet mode are only ever a
+   book's, so a closed book or another tab takes them off, and the buttons
+   say which. */
 function applyReadFocus(){
+  const tablet = !!(S.readTablet && R.book && S.view === "read");
+  const tabletWas = document.body.classList.contains("rd-tablet");
+  document.body.classList.toggle("rd-tablet", tablet);
+  if(!tablet && tabletPeeking()) tabletPeek(false);
+  const t = $("#rd-tablet"), x = $("#rd-tablet-exit");
+  if(t){ t.setAttribute("aria-pressed", String(tablet)); t.classList.toggle("on", tablet); }
+  if(x) x.hidden = !tablet;
+  if(tabletWas !== tablet && R.book) setTimeout(() => { sizeReader(); paginate(); }, 40);
+
   const on = !!(S.readFocus && R.book && S.view === "read");
   const was = document.body.classList.contains("immersive");
   document.body.classList.toggle("immersive", on);

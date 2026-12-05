@@ -175,8 +175,9 @@
     const heading = element("header", "progress-heading");
     const title = element("h2", "", "HSK " + level + " progress");
     title.id = "progress-title";
-    const link = element("a", "progress-link", "Open logbook");
-    link.href = "#test/logbook";
+    // The logbook and every test's analytics are on the You page.
+    const link = element("a", "progress-link", "Your logbook");
+    link.href = "#you";
     heading.append(title, link);
     container.setAttribute("aria-labelledby", "progress-title");
 
@@ -460,6 +461,10 @@
     for (const summary of levels) {
       const row = element("tr");
       if (summary.level === level) row.setAttribute("aria-current", "true");
+      // A row picks the level shown in depth below the table (exam.js).
+      row.dataset.level = String(summary.level);
+      row.tabIndex = 0;
+      row.title = "Show HSK " + summary.level + " in detail";
       const name = element("th", "", "HSK " + summary.level);
       name.scope = "row";
       const has = summary.history.length > 0;

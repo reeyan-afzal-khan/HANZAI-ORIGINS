@@ -1,0 +1,88 @@
+# Third-party notices
+
+HANZAI-ORIGINS bundles or adapts the material below. Each keeps its own licence, and what this
+project adapted from share-alike or copyleft material is offered under the same licence as its
+source. All of it is provided as is, without warranty, as its licences state. The project's own
+terms are in `LICENSE` at the root of its repository; the HSK papers are covered in its README.
+
+Paths are relative to `web/`, the folder the website and the Android app are built from. The
+licence texts sit beside this file, and each data file made from this material opens with a
+notice of what it was made from, how it was changed and when.
+
+## Data
+
+**CC-CEDICT**, the community-maintained Chinese–English dictionary published by MDBG
+(https://www.mdbg.net/chinese/dictionary?page=cc-cedict).
+- Used for: the English meanings of words and characters in `data/vocab/`, `data/chars.js`,
+  `data/extra.js` and `data/search.js`, partly by way of complete-hsk-vocabulary (below).
+- Licence: Creative Commons Attribution-ShareAlike 4.0 International, `CC-BY-SA-4.0.txt`.
+- Changed: cut down to the HSK words and characters and the everyday words, matched to the
+  lists' readings and reformatted. These adaptations are licensed under CC BY-SA 4.0.
+
+**FrequencyWords**, by Hermit Dave (https://github.com/hermitdave/FrequencyWords), built from the
+OpenSubtitles 2018 corpus (https://www.opensubtitles.org, via OPUS).
+- Used for: ranking the everyday words in `data/extra.js`.
+- Licence: CC BY-SA 4.0 for the word lists, `CC-BY-SA-4.0.txt`.
+- Changed: only the ranks of the Chinese list's words are used. Licensed under CC BY-SA 4.0.
+
+**complete-hsk-vocabulary**, Copyright (c) 2026 Yanis Zafirópulos (aka Dr.Kameleon)
+(https://github.com/drkameleon/complete-hsk-vocabulary).
+- Used for: the HSK words' glosses (from CC-CEDICT, above) and frequency ranks.
+- Licence: MIT, `MIT.txt`.
+
+**The HSK 3.0 lists**: the word, character and grammar lists of the standard GF 0025—2021,
+国际中文教育中文水平等级标准 (Ministry of Education of the PRC), as compiled in ivankra/hsk30
+(https://github.com/ivankra/hsk30): Copyright (c) 2023 Ivan Krasilnikov; Copyright (c) 2021
+Shawky; Copyright (c) 2021 Pleco Inc.
+- Used for: every level's words, characters and grammar points.
+- Licence: MIT, `MIT.txt`.
+
+**Make Me a Hanzi**, `dictionary.txt` (https://github.com/skishore/makemeahanzi), derived there
+from Unihan and CJKlib.
+- Used for: how each character is built (its decomposition) and its etymology, in `data/chars.js`.
+- Licence: GNU Lesser General Public License, version 3 or later, `LGPL-3.0.txt`, which adds
+  permissions to the GNU General Public License version 3, `GPL-3.0.txt`.
+- Changed: cut down to the HSK characters and reformatted. Licensed under LGPL-3.0-or-later.
+
+**hanzi-writer-data** (https://github.com/chanind/hanzi-writer-data), derived from Make Me a
+Hanzi's `graphics.txt`, whose outlines come from the Arphic PL KaitiM GB and Arphic PL UKai fonts
+of Arphic Technology Co., Ltd.
+- Used for: stroke order, in `data/strokes/`.
+- Licence: Arphic Public License, `ARPHICPL.TXT`, unaltered as the licence requires.
+- Changed: the per-character files merged into 256 by code point and their spacing removed; the
+  data itself is as published. Each file states this at its top, with the date, as the licence
+  asks of a changed file. Freely available under the Arphic Public License.
+
+**hanziDB**, Copyright (c) 2017 Rudd Fawcett (https://github.com/ruddfawcett/hanziDB.csv), based on
+Jun Da's Modern Chinese Character Frequency List.
+- Used for: character frequency, stroke counts and radicals, in `data/chars.js`.
+- Licence: MIT, `MIT.txt`.
+
+## Code
+
+**Hanzi Writer** 3.7.3, Copyright (c) 2014 David Chanin (https://github.com/chanind/hanzi-writer).
+`vendor/hanzi-writer.min.js`, unmodified. Licence: MIT, `MIT.txt`.
+
+**The Rust standard library**, copyright its contributors (https://www.rust-lang.org), compiled
+into `js/web-engine.js`. Licence: MIT (`MIT.txt`) or Apache-2.0, at your option.
+
+## Fonts
+
+**LXGW WenKai** (霞鹜文楷) Regular v1.522, Copyright 2021-2026 LXGW and Copyright 2020 The Klee
+Project Authors (https://github.com/lxgw/LxgwWenKai). `fonts/hskker-kai.woff2`, the Kai face.
+
+**Zhuque Fangsong** (朱雀仿宋) Regular v0.212, Copyright (c) 2023, Zhejiang JadeFoci Techonology
+Co. LTD (https://github.com/TrionesType/zhuque). `fonts/hskker-fangsong.woff2`, the FangSong face.
+
+- Licence: SIL Open Font License 1.1, in `fonts/LICENSES.txt` with both copyright notices as the
+  fonts give them.
+- Changed: each cut to the characters the app can show, renamed and converted to WOFF2.
+
+Fraunces, Archivo and Noto Serif SC, and the other faces offered in Settings, are loaded from
+Google Fonts under their own open licences and are not bundled.
+
+## HSK papers
+
+`data/tests/`: past and sample HSK papers with their recordings, pictures, answer keys and
+answer sheets, © Hanban (now the Center for Language Education and Cooperation) and Chinese
+Testing International. No licence in them is granted here; see the project README.

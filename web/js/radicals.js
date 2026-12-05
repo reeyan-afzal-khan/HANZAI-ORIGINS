@@ -72,7 +72,6 @@ const rxStrokes = p => (CT.g && CT.g.by.get(p) || {}).sc || (RX.by.get(p) || {})
 /* ---------------- drawing ---------------- */
 
 const RX_BACK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>`;
-const RX_MORE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></svg>`;
 
 /* The whole index, as it stands: called whenever the tab is drawn. */
 function paintIndex(){
@@ -157,16 +156,12 @@ function paintIndex(){
   }else{
     what = `<div class="rx-tabs"><span class="rx-tab on">Radical index<small>${num(RX.list.length)}</small></span></div>`;
   }
-  /* drawn as two parts, each left standing where only what is pressed has
-     changed — so a tab's rule and the fold's chevron move rather than blink */
+  /* left standing where only what is pressed has changed, so a tab's rule
+     moves rather than blinks. (The picker folds away from the Radicals
+     button that opens it, a tap outside it, or Escape.) */
   const top = $("#cidx-head");
-  if(!top.querySelector(":scope > .rx-what"))
-    top.innerHTML = `<div class="rx-what"></div><button class="rx-toggle" data-rxtoggle aria-controls="cidx-keys"></button>`;
+  if(!top.querySelector(":scope > .rx-what")) top.innerHTML = `<div class="rx-what"></div>`;
   paintSwitches(top.querySelector(".rx-what"), what);
-  const toggle = top.querySelector(".rx-toggle");
-  toggle.setAttribute("aria-expanded", String(!S.charIdxCollapsed));
-  toggle.innerHTML = `<span>${S.charIdxCollapsed ? "Show" : "Hide"} picker</span>${RX_MORE}`;
-  toggle.title = S.charIdxCollapsed ? "Show radicals and character parts" : "Hide the picker to make room for the canvas";
   rxJumpMark();
 }
 
@@ -302,7 +297,6 @@ function rxWire(){
     else if(b.hasAttribute("data-rxback")) rxBack();
     else if(b.dataset.rxjump !== undefined) rxJump(b.dataset.rxjump);
     else if(b.dataset.rxpage){ RX.page = b.dataset.rxpage; S.charRad = ""; S.charIdxCollapsed = false; save(); paintIndex(); $("#cidx-keys").scrollTop = 0; }
-    else if(b.hasAttribute("data-rxtoggle")){ closePicker(); trigger.focus(); }
     else if(b.hasAttribute("data-rxtall")) rxTall();
   });
   $("#cidx-keys").addEventListener("scroll", rxJumpMark, {passive: true});

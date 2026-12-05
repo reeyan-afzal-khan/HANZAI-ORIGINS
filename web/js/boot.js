@@ -4,12 +4,15 @@
 /* ---------------- views ---------------- */
 /* Set once the opening view is on screen, so the first show() does not scroll. */
 let booted = false;
-const VIEWS = ["chars", "read", "test", "settings"];
+/* "you" is the profile's own page (navigation.js), opened from the profile
+   button at the end of the top bar rather than from a tab. */
+const VIEWS = ["chars", "read", "test", "settings", "you"];
 const RENDER = {
   chars: renderChars,
   read: renderRead,
   test: renderTest,
   settings: renderSettings,
+  you: renderYou,
 };
 
 function show(view){
@@ -17,6 +20,9 @@ function show(view){
   /* A mock test in progress is left only by cancelling it, and the test asks
      first (test.js). */
   if(S.view === "test" && view !== "test" && !testLeave(view)) return;
+  /* #you is an address only while the page is showing, so a reload after
+     leaving it by a tab opens that tab. */
+  if(view !== "you" && location.hash === "#you") history.replaceState(history.state, "", location.pathname + location.search);
   // The gloss belongs to the page it was opened from; leaving takes it with you.
   if(view !== "read"){ closeGloss(); if(typeof TURN !== "undefined" && TURN.leaf) dropLeaf(); if(typeof riffleDrop === "function") riffleDrop(); }
   /* The book stays open so that coming back resumes it, but the full-screen
@@ -24,13 +30,16 @@ function show(view){
      the masthead and the tabs, and leaving it on would stand somebody on the
      home screen with no way to navigate at all. */
   document.body.classList.toggle("reading", view === "read" && !!R.book);
-  if(typeof applyReadFocus === "function") applyReadFocus();
   /* A conversation is kept while you look something up in another tab — its
      card is still there when you come back — but its word card is not. */
   if(view !== "talk" && typeof closeTalkGloss === "function") closeTalkGloss();
   /* The character tree filling the window belongs to its tab. */
   const changed = S.view !== view;
   S.view = view; save();
+  /* Full screen and tablet mode go the same way, once the view they test
+     for is the new one: asked before, they still saw "read" and stayed on,
+     and a tab left from a book (by the number keys, say) had no header. */
+  if(typeof applyReadFocus === "function") applyReadFocus();
   document.body.dataset.view = view;
   VIEWS.forEach(v => $(`#v-${v}`).classList.toggle("hidden", v !== view));
   /* A new view arrives rather than appears: a short rise-and-fade, once,
@@ -45,6 +54,8 @@ function show(view){
   }
   if(booted && changed) sec.style.opacity = "0";
   $$("#nav button[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
+  if(view === "you") $("#rc-who").setAttribute("aria-current", "page");
+  else $("#rc-who").removeAttribute("aria-current");
   /* On a phone the tabs are one row that scrolls sideways: the one you are
      on is brought to the middle of it. */
   const navRow = $("#nav"), onTab = navRow.querySelector(`button[data-v="${view}"]`);
@@ -388,9 +399,9 @@ function fitCharControls(){
   if(w) $("#v-chars").style.setProperty("--ctl-w", `${w}px`);
 }
 if(window.ResizeObserver) new ResizeObserver(fitCharControls).observe($("#character-controls"));
-/* the scholar's ring, tapped: how many of the characters in view are learned */
+/* the scholar's box, tapped: how XP and levels work, and the next quest */
 $("#sk-me").addEventListener("click", e => {
-  if(e.target.closest(".sk-ring") && CT.meLine) toast(CT.meLine);
+  if(e.target.closest(".sk-me-b")) xpExplain();
 });
 $("#cview").onclick = e => {
   const b = e.target.closest("button[data-cv]");
@@ -573,6 +584,34 @@ $("#writing").addEventListener("click", e => {
     closeWriting();
 });
 $("#rd-spread-btn").onclick = () => toggleSpread();
+$("#rd-tablet").onclick = () => setReadTablet(!S.readTablet);
+$("#rd-tablet-exit").onclick = () => setReadTablet(false);
+/* Tablet mode's handle (reader.js tabletPeek): a pointer resting on it brings
+   the bar down; a tap or a click brings it down to stay, or puts it away. */
+$("#rd-peek").addEventListener("pointerenter", e => { if(e.pointerType === "mouse") tabletPeek(true); });
+$("#rd-peek").addEventListener("pointerleave", e => { if(e.pointerType === "mouse") tabletPeekLater(); });
+$("#rd-peek").onclick = e => {
+  if(tabletPeeking() && PEEK.held) tabletPeek(false);
+  else tabletPeek(true, {hold: true, focus: e.detail === 0});
+};
+$("#rd-bar").addEventListener("pointerenter", () => clearTimeout(PEEK.timer));
+$("#rd-bar").addEventListener("pointerleave", e => { if(e.pointerType === "mouse" && tabletPeeking()) tabletPeekLater(); });
+$("#rd-bar").addEventListener("focusout", e => {
+  if(!tabletPeeking() || $("#rd-bar").contains(e.relatedTarget) || e.relatedTarget === $("#rd-peek")) return;
+  /* the focus went somewhere else on the page, not to nothing (a click on the page is handled below) */
+  if(e.relatedTarget) tabletPeek(false);
+});
+/* a press anywhere off the bar puts it away; one on the page does only that */
+document.addEventListener("pointerdown", e => {
+  if(!tabletPeeking() || e.target.closest("#rd-bar, #rd-peek, #rd-panel")) return;
+  tabletPeek(false);
+  if(e.target.closest("#rd-prose")){
+    e.stopPropagation();
+    const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    document.addEventListener("click", eat, {capture: true, once: true});
+    setTimeout(() => document.removeEventListener("click", eat, true), 700);
+  }
+}, true);
 $("#rd-focus").onclick = () => setReadFocus(!S.readFocus);
 /* A rotated phone, a resized window, or a panel opening above the prose all
    change what is left for it. */
@@ -650,7 +689,7 @@ const bindToggle = (sel, key, after) => {
   };
 };
 bindToggle("#sw-tones", "tones", () => show(S.view));
-bindToggle("#sw-scrub", "readScrub", () => { paintReaderControls(); toast(S.readScrub ? "Page track shown" : "Page track hidden"); });
+bindToggle("#sw-scrub", "readScrub", () => { paintReaderControls(); toast(S.readScrub ? "Page slider shown" : "Page slider hidden"); });
 bindToggle("#sw-dwell", "glossDwell", () =>
   $("#dwell-row").classList.toggle("dim", !S.glossDwell));
 
@@ -817,14 +856,21 @@ function showLock(){
   $("#lock").addEventListener("cancel", e => e.preventDefault());
 }
 
-$("#rc-who").onclick = showProfiles;
+/* The profile button opens the profile page, where the profile can be edited and switched. */
+$("#rc-who").onclick = () => show("you");
+$("#you-switch").onclick = showProfiles;
+$("#you-edit").onclick = () => editProfile();
+$("#v-you").addEventListener("click", e => {
+  const go = e.target.closest("button[data-go]");
+  if(go) show(go.dataset.go);
+});
 
 /* ---------------- keyboard ---------------- */
 const HELP = [
-  ["Anywhere", [["1 – 4", "Jump to a section"], ["?", "This list"], ["Esc", "Close a dialog"]]],
+  ["Anywhere", [["1 – 5", "Jump to a section (5 is You)"], ["?", "This list"], ["Esc", "Close a dialog"]]],
   ["The character grid", [["← → ↑ ↓", "Move across the grid, beside the character open"], ["Enter", "Open its full entry"]]],
   ["The character map", [["← → ↑ ↓", "Move between characters and words"], ["Space", "Open or fold the character picked on the map"], ["Q", "Begin the quest of the character picked, or the next quest"], ["Enter", "Open the entry of what is picked"], ["G", "Make the character picked the core"], ["+ −", "Zoom in and out"], ["0", "Fit the whole map"], ["Backspace", "Back to the core before"], ["Esc", "Put it down"]]],
-  ["Reading",   [["← →", "Previous and next page"], ["F", "Full screen, and back"], ["Esc", "Close the gloss, clear a selected passage, or leave full screen"]]],
+  ["Reading",   [["← →", "Previous and next page"], ["T", "Tablet mode: the bars hidden, the window kept"], ["F", "Full screen, and back"], ["Esc", "Close the gloss, clear a selected passage, or leave full screen or tablet mode"]]],
 ];
 
 function showHelp(){
@@ -871,6 +917,10 @@ document.addEventListener("keydown", e => {
   if(S.view === "read" && R.book){
     if(e.key === "f" || e.key === "F"){ e.preventDefault(); setReadFocus(!S.readFocus); return; }
     if(e.key === "Escape" && document.body.classList.contains("immersive")){ e.preventDefault(); setReadFocus(false); return; }
+    if(e.key === "t" || e.key === "T"){ e.preventDefault(); setReadTablet(!S.readTablet); return; }
+    /* in tablet mode Esc puts the bar away first, then leaves the mode */
+    if(e.key === "Escape" && tabletPeeking()){ e.preventDefault(); tabletPeek(false, {focus: $("#rd-bar").contains(document.activeElement)}); return; }
+    if(e.key === "Escape" && document.body.classList.contains("rd-tablet")){ e.preventDefault(); setReadTablet(false); return; }
     if(e.key === "ArrowLeft" || e.key === "PageUp"){ e.preventDefault(); safely("turn back", () => turnPage(-1)); return; }
     if(e.key === "ArrowRight" || e.key === "PageDown" || e.key === " "){ e.preventDefault(); safely("turn the page", () => turnPage(1)); return; }
   }
@@ -917,10 +967,12 @@ safely("load your record", renderRail);
 /* index.html#read — a launcher shortcut from the manifest — opens that tab.
    Read once and never written: the app pushes no history, so the Android
    back button keeps meaning "leave" rather than "undo a tab". The Test tab is
-   the exception: its addresses (#test, #test/logbook, a review) are its own
-   and test.js keeps them. */
+   the exception: its addresses (#test, a review) are its own and test.js
+   keeps them. The logbook's old addresses (#test/logbook, #logbook) open You,
+   where the logbook is now. */
 const hashView = (location.hash || "").slice(1);
-show(VIEWS.includes(hashView) ? hashView : testRouteOf(location.hash) ? "test" : S.view);
+if(logbookHash(location.hash)) history.replaceState(history.state, "", "#you");
+show(VIEWS.includes(hashView) ? hashView : logbookHash(location.hash) ? "you" : testRouteOf(location.hash) ? "test" : S.view);
 booted = true;
 /* which characters have stroke data, fetched once nothing else is loading */
 warmStrokeIndex();

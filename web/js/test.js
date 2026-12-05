@@ -20,14 +20,17 @@ const TEST_ROOT = window.Capacitor ? TEST_SITE : "./";
 const TEST_CODE = ["exam-standards", "exam-model", "progress", "exam-booklet", "answer-sheet",
                    "paper-viewer", "logbook", "exam"];
 
-/* The tab's addresses: #test (the papers), #test/logbook and #test/review/<entry>,
-   the address the logbook links each finished test's review to. The HSK Logbook's
-   own addresses (#mock-tests…, #logbook) lead to the same places. */
+/* The tab's addresses: #test (the papers) and #test/review/<entry>, the address
+   the logbook links each finished test's review to. The HSK Logbook's own
+   addresses (#mock-tests…) lead to the same places. */
 function testRouteOf(hash){
   const route = String(hash || "").replace(/^#/, "").replace(/^mock-tests(?=\/|$)/, "test");
-  if(route === "logbook") return "test/logbook";
-  return route === "test" || route === "test/logbook" || /^test\/review\/[\w-]{1,140}$/.test(route) ? route : "";
+  return route === "test" || /^test\/review\/[\w-]{1,140}$/.test(route) ? route : "";
 }
+/* The logbook is on the You page now (navigation.js); its old addresses —
+   #test/logbook, and the HSK Logbook's #logbook and #mock-tests/logbook —
+   lead there. */
+const logbookHash = hash => /^#?(?:(?:test|mock-tests)\/)?logbook$/.test(String(hash || ""));
 let testRoute = testRouteOf(location.hash) || "test";
 let testApplied = "";              // the route the exam has been given
 
@@ -154,6 +157,13 @@ function testLeave(to){
 }
 
 window.addEventListener("hashchange", () => {
+  if(logbookHash(location.hash)){
+    history.replaceState(history.state, "", "#you");
+    if(S.view !== "you") show("you");
+    /* A test in progress that was not left keeps its address. */
+    if(S.view === "test") history.replaceState(history.state, "", "#" + testRoute);
+    return;
+  }
   const bare = location.hash.slice(1);
   /* Back to the entry before the tab's first address is back to the papers. */
   const route = testRouteOf(bare) || (S.view === "test" && !bare ? "test" : "");
@@ -176,8 +186,8 @@ window.addEventListener("hashchange", () => {
 });
 
 /* The Android back button (native.js): a dialog closes, a running test asks to
-   be cancelled, a review or the logbook goes back to the papers — and only then
-   does back leave the tab. */
+   be cancelled, a review goes back to the papers — and only then does back
+   leave the tab. */
 function testBack(){
   const open = document.querySelector("#entry-dialog[open], .exam-dialog[open]");
   if(open){ dismissDialog(open); return true; }
@@ -211,6 +221,7 @@ function paintTestSettings(){
   document.documentElement.dataset.examPictures = print ? "print" : "colour";
   $("#sw-exam-print").setAttribute("aria-pressed", print);
   $("#sw-exam-wheel").setAttribute("aria-pressed", stored.wheel !== "scroll");
+  paintAutofill();
 }
 $("#sw-exam-print").addEventListener("click", e => {
   const print = e.currentTarget.getAttribute("aria-pressed") !== "true";
@@ -220,5 +231,77 @@ $("#sw-exam-print").addEventListener("click", e => {
 $("#sw-exam-wheel").addEventListener("click", e => {
   setTestSetting("wheel", e.currentTarget.getAttribute("aria-pressed") === "true" ? "scroll" : "zoom");
   paintTestSettings();
+});
+
+/* ---------------- the answer sheet's details ---------------- */
+/* The details at the top of the answer sheet (answer-sheet.js renderSheetHead).
+   The numbers are strings a digit to a row, a space where a row is blank; the
+   three questions are the number of the bubble marked, "" for none. Auto-fill
+   keeps the time spent learning in months instead (one of the spans the
+   select offers), since each level's sheet divides it differently. */
+const STUDY_MONTHS = ["1.5", "4.5", "9", "15", "21", "27", "33", "42", "54", "72"];
+HSKTest.cleanSheet = value => {
+  const v = value && typeof value === "object" ? value : {};
+  const digits = (x, n) => String(x ?? "").slice(0, n).replace(/[^\d ]/g, " ").trimEnd();
+  const pick = (x, n) => /^[1-9]$/.test(String(x ?? "")) && +x <= n ? String(x) : "";
+  return {
+    name: String(v.name ?? "").trim().slice(0, 40),
+    roll: digits(v.roll, 5), age: digits(v.age, 2), nationality: digits(v.nationality, 3), centre: digits(v.centre, 3),
+    gender: pick(v.gender, 2), heritage: pick(v.heritage, 2), study: pick(v.study, 6),
+    months: STUDY_MONTHS.includes(String(v.months ?? "")) ? String(v.months) : "",
+  };
+};
+/* The candidate number (序号) and test centre (考点) a candidate copies onto
+   the sheet from their admission ticket: drawn at random the first time a
+   test wants them, and kept, as a candidate keeps theirs. */
+HSKTest.ticket = () => {
+  const stored = testSettings();
+  const draw = n => String(Math.floor(10 ** (n - 1) + Math.random() * 9 * 10 ** (n - 1)));
+  const roll = /^\d{5}$/.test(stored.roll || "") ? stored.roll : draw(5);
+  const centre = /^\d{3}$/.test(stored.centre || "") ? stored.centre : draw(3);
+  if(roll !== stored.roll) setTestSetting("roll", roll);
+  if(centre !== stored.centre) setTestSetting("centre", centre);
+  return {roll, centre};
+};
+/* The name on the sheet: the profile's own, unless auto-fill gives another. */
+HSKTest.profileName = () => {
+  const name = typeof activeProfile === "function" ? activeProfile()?.name : "";
+  return name && name !== "Untitled" ? name : "";
+};
+/* From the test's Begin dialog to the switch itself. */
+HSKTest.openAutofill = () => {
+  if(typeof selectSettingsSection === "function") selectSettingsSection("test");
+  show("settings");
+  requestAnimationFrame(() => $("#sw-exam-autofill")?.focus());
+};
+function paintAutofill(){
+  const stored = testSettings(), on = stored.autofill === true, sheet = HSKTest.cleanSheet(stored.sheet);
+  $("#sw-exam-autofill").setAttribute("aria-pressed", on);
+  $("#exam-autofill").hidden = !on;
+  const own = HSKTest.profileName();
+  $("#af-name").placeholder = own ? `${own} (your profile’s name)` : "Your name";
+  for(const [id, key] of [["af-name", "name"], ["af-age", "age"], ["af-nationality", "nationality"],
+                          ["af-gender", "gender"], ["af-heritage", "heritage"], ["af-study", "months"]]){
+    const field = $(`#${id}`);
+    if(document.activeElement !== field && field.value !== sheet[key]) field.value = sheet[key].trim();
+  }
+  $("#af-ticket").textContent = /^\d{5}$/.test(stored.roll || "")
+    ? `Your candidate number (序号) ${stored.roll} and test centre (考点) ${stored.centre} are filled in too: they were given to you for your first test and stay yours.`
+    : "Your candidate number (序号) and test centre (考点) are given to you when you begin your first test, and filled in too.";
+}
+$("#sw-exam-autofill").addEventListener("click", e => {
+  const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  setTestSetting("autofill", on);
+  paintAutofill();
+  if(on) $("#af-name").focus();
+});
+/* Each field as it is typed: digits only in the numbers. */
+$("#exam-autofill").addEventListener("input", e => {
+  if(e.target.matches("#af-age, #af-nationality")) e.target.value = e.target.value.replace(/\D/g, "");
+  const sheet = HSKTest.cleanSheet({
+    name: $("#af-name").value, age: $("#af-age").value, nationality: $("#af-nationality").value,
+    gender: $("#af-gender").value, heritage: $("#af-heritage").value, months: $("#af-study").value,
+  });
+  setTestSetting("sheet", sheet);
 });
 paintTestSettings();

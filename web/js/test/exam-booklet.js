@@ -34,14 +34,12 @@
     return from === to ? String(from) : from + "-" + to;
   }
 
-  // Renders one printed page. The paper's own furniture (headings, 第…题 lines, worked examples,
-  // footer) only appears where the printed booklet has it. The page renders into container;
-  // scroller is the pane that scrolls (the pan and zoom viewport).
+  // Renders one printed page into container. The paper's own furniture (headings, 第…题 lines,
+  // worked examples, footer) only appears where the printed booklet has it.
   function renderBookletPage(container, {
-    scroller = container, paper, section, page, questionNumber, summaryRead = false, fromMemory = false, chinese, picture, onQuestion,
+    paper, section, page, summaryRead = false, fromMemory = false, chinese, picture,
   }) {
     const level = Number(paper.level);
-    const controls = new Map();
     const wrapper = element("div", "hsk-booklet");
     const leaf = element("article", "hsk-booklet-leaf");
     leaf.lang = "zh-Hans";
@@ -50,16 +48,11 @@
 
     const zh = (tag, className, text) => chinese(tag, className, text);
 
+    // A question's number is printed text, as in the booklet: it leads nowhere on the answer sheet.
     function number(n, label = n + ".") {
-      const control = element(onQuestion ? "button" : "span", "hsk-number", label);
-      control.lang = "en";
-      if (onQuestion) {
-        control.type = "button";
-        control.setAttribute("aria-label", "Question " + n + ": go to its answer");
-        control.addEventListener("click", () => onQuestion(n));
-      }
-      controls.set(n, control);
-      return control;
+      const value = element("span", "hsk-number", label);
+      value.lang = "en";
+      return value;
     }
 
     function speakerLine(line) {
@@ -452,31 +445,6 @@
     leaf.append(footer);
     wrapper.append(leaf);
     container.replaceChildren(wrapper);
-
-    let current;
-    function updateQuestion(target, { focus = false, reveal = focus } = {}) {
-      const control = controls.get(target);
-      if (current !== control) {
-        current?.removeAttribute("aria-current");
-        control?.setAttribute("aria-current", "true");
-        current = control;
-      }
-      if (!control) return;
-      if (reveal) {
-        const visible = scroller.getBoundingClientRect();
-        const position = control.getBoundingClientRect();
-        if (position.top < visible.top || position.bottom > visible.bottom) {
-          scroller.scrollTop += position.top - visible.top - 16;
-        }
-        if (position.left < visible.left || position.right > visible.right) {
-          scroller.scrollLeft += position.left - visible.left - 16;
-        }
-      }
-      if (focus) control.focus({ preventScroll: true });
-    }
-
-    updateQuestion(questionNumber);
-    return updateQuestion;
   }
 
   // The printed cover: title, level, paper code (样卷 for the sample papers) and the 注意 notice.

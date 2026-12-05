@@ -15,7 +15,7 @@ const APP_VERSION = "1.28.0";
 /* Which build of it: a hash of everything shipped, stamped by scripts/build.mjs
    into this, index.html and sw.js alike — the page checks it is running its
    own build's code (index.html, heal). A working copy says __BUILD__. */
-const APP_BUILD = "3b971d1a2ea9";
+const APP_BUILD = "f787d1933e0d";
 const BUILT = !APP_BUILD.startsWith("__");
 
 /* The themes. Each lives as a JSON file in themes/skins/ and reaches the page
@@ -92,6 +92,11 @@ let S = {
      own chrome goes too. Remembered, so a reader who reads that way opens
      the next book that way. */
   readFocus:false,
+  /* Tablet mode while a book is open: the app's header and the reader's bar
+     of buttons go and the page takes their room, but the window stays a
+     window (no platform full screen). Remembered, like the two-page spread:
+     a reader on a tablet opens the next book the same way. */
+  readTablet:false,
   /* Fold keys of the panels the reader has collapsed. Stored as a list of the
      closed ones rather than the open ones, so a panel added later opens by
      default instead of being hidden by an old settings blob. */
@@ -459,12 +464,11 @@ function renderTextures(){
 }
 
 /* ---------------- typefaces ---------------- */
-/* The faces on offer. Two kinds: ones Google Fonts serves, fetched on demand
+/* The faces on offer. Three kinds: ones Google Fonts serves, fetched on demand
    the first time they are chosen (and cached by the browser thereafter — the
    app runs offline and a missing web font simply falls through the stack),
-   and ones the device itself carries. KaiTi is the second kind: every Windows
-   and macOS has a Kai face under one name or another, and the stack names
-   each of them in turn; a device without one shows the default face instead.
+   the Kai and the FangSong the app carries itself, and ones the device
+   carries (Georgia, System).
 
    The English stacks end without a generic family on purpose: in the page
    they are always followed by the Chinese stack (see --font-text in the CSS),
@@ -476,13 +480,17 @@ const FONTS = {
   zh: [
     {id:"noto-serif", name:"Noto Serif SC", note:"Song · 宋体 · the default",
      stack:'"Noto Serif SC",serif', gf:"Noto+Serif+SC:wght@400;500;600"},
-    /* "HSKKER Kai" is a KaiTi the app carries, the same on every device;
+    /* "HSKKER Kai" is LXGW WenKai, cut down, which the app carries: the same
+       Kai on every device. A character it lacks comes from a whole LXGW
+       WenKai where the device has one, else from the device's own Kai.
        "HSKKER FangSong" is the device's own face where it has one and a face
        shipped with the app where it does not — see the @font-face rules at
        the top of styles.css. `face` is what applyFonts() asks the browser to
-       load, so a file that cannot be had is reported rather than silent. */
-    {id:"kaiti", name:"KaiTi", note:"Kai · 楷体", face:"HSKKER Kai",
-     stack:'"HSKKER Kai",KaiTi,"Kaiti SC","Kaiti TC",STKaiti,"楷体","Noto Serif SC",serif'},
+       load, so a file that cannot be had is reported rather than silent.
+       The id is still "kaiti", from when the Kai was KaiTi, so a saved
+       choice finds it. */
+    {id:"kaiti", name:"LXGW WenKai", note:"Kai · 霞鹜文楷", face:"HSKKER Kai",
+     stack:'"HSKKER Kai","LXGW WenKai",KaiTi,"Kaiti SC","Kaiti TC",STKaiti,"楷体","Noto Serif SC",serif'},
     {id:"noto-sans", name:"Noto Sans SC", note:"Hei · 黑体",
      stack:'"Noto Sans SC",system-ui,sans-serif', gf:"Noto+Sans+SC:wght@400;500;700"},
     {id:"fangsong", name:"FangSong", note:"仿宋 · yours, or 朱雀仿宋", face:"HSKKER FangSong",

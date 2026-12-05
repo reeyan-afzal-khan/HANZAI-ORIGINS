@@ -1,0 +1,27 @@
+HANZAI-ORIGINS
+Copyright (c) 2026 reeyan-afzal-khan. All rights reserved.
+
+This project's own work is not licensed for reuse: its source code, its interface and design,
+and the content made for it, among them the grammar notes, the example sentences and their
+translations, and the logo and icons. Being public on GitHub grants only what GitHub's Terms of
+Service allow there (viewing and forking on GitHub). Copying, modifying, publishing or
+redistributing any of it elsewhere, in whole or in part, needs the copyright holder's written
+permission.
+
+This reservation covers only the project's own work. It does not cover:
+
+1. Third-party material bundled with the app. Each item keeps its own licence; the notices and
+   licence texts are in web/licenses/ and web/fonts/LICENSES.txt.
+
+2. What this project adapted from share-alike or copyleft material: the dictionary data adapted
+   from CC-CEDICT and FrequencyWords (CC BY-SA 4.0), the character data adapted from Make Me a
+   Hanzi (LGPL-3.0-or-later) and the stroke data from hanzi-writer-data (Arphic Public License).
+   Those adaptations, in web/data/, are licensed under the same licence as their source.
+
+3. The HSK papers, recordings, pictures, answer keys and answer sheets in web/data/tests/, which
+   belong to Hanban (now the Center for Language Education and Cooperation) and Chinese Testing
+   International. No rights in them are granted here; see README.md.
+
+THE PROJECT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT
+SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE PROJECT OR ITS USE.

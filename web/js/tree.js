@@ -44,6 +44,9 @@ const CT_STROKES = new Set([..."一丨丿丶乚亅乙乛"]);
 const CT_LOCK = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/><rect x="2.5" y="5.5" width="7" height="5" rx="1.3"/></svg>`;
 const CT_TICK = `<svg viewBox="0 0 12 12" aria-hidden="true"><path class="tick" d="m2.7 6.3 2.2 2.2 4.4-4.8"/></svg>`;
 const CT_STAR = `<svg viewBox="0 0 12 12" aria-hidden="true"><path class="star" d="M6 1.3 7.45 4.2l3.2.47-2.32 2.26.55 3.19L6 8.62 3.12 10.12l.55-3.19L1.35 4.67l3.2-.47z"/></svg>`;
+/* Branches: what a character opens. Drawn on its knob beside the count, so
+   the count reads as characters, never as XP (which was "+12"). */
+const CT_FORK = `<svg class="ct-fork" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h3.5l4.5-4M5 6l4.5 4M5 6h5.5"/></svg>`;
 
 const CT = {
   g: null,               // the graph: by, kids, gloss, form, alias
@@ -75,6 +78,10 @@ const CT = {
   writer: null,          // the panel's stroke-order writer
   next: "",              // a root asked for from an entry, for the next drawing
   anim: 0, glide: 0, camAnim: 0, mapTimer: 0, size: "", hotLinks: new Set(), mapXform: null,
+  /* the camera's frame and state while it moves (mmCam): a frame asked for,
+     whether a drag or a glide may go past the edges, the window's size, and
+     the small map's size and colours */
+  camFrame: 0, free: false, vw: 0, vh: 0, mapW: 0, mapH: 0, mapCols: null,
   wired: false,
 };
 
@@ -300,9 +307,12 @@ function ctRecipe(h, from){
 
 /* ---------------- the game: stars, locks and the next quest ---------------- */
 
-/* The scholar's titles, a level each (quests.js: a level every 150 XP). */
-const CT_RANKS = ["Novice", "Apprentice", "Initiate", "Scribe", "Calligrapher", "Scholar", "Sage", "Master", "Grandmaster"];
-const ctTitle = rank => CT_RANKS[Math.max(0, Math.min(rank, CT_RANKS.length) - 1)];
+/* The scholar's titles and the level each begins at (quests.js has the XP a
+   level takes). Spread so the last one asks for most of the syllabus: level
+   45 is about 1,750 characters learned. */
+const CT_RANKS = [[1, "Novice"], [3, "Apprentice"], [6, "Initiate"], [10, "Scribe"], [15, "Calligrapher"],
+                  [21, "Scholar"], [28, "Sage"], [36, "Master"], [45, "Grandmaster"]];
+const ctTitle = level => { let name = CT_RANKS[0][1]; for(const [at, n] of CT_RANKS) if(level >= at) name = n; return name; };
 const CT_ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 const ctRoman = d => CT_ROMAN[d] || String(d);
 const CT_STATES = {locked: "Locked", ready: "Ready to learn", learned: "Learned", mastered: "Mastered", part: "Component", known: "In your deck"};
@@ -329,8 +339,8 @@ function ctState(h){
   return s === 3 ? "mastered" : s === 2 ? "learned" : ctUnlocked(h) ? "ready" : "locked";
 }
 /* XP still to be had from a character's quest: 10 for recognising it and 20
-   for writing it, each the first time only. */
-const ctReward = h => (questInfo.recognised.has(h) ? 0 : 10) + (questInfo.written.has(h) ? 0 : 20);
+   for writing it, each the first time only (quests.js). */
+const ctReward = h => (questInfo.recognised.has(h) ? 0 : XP_RECOGNISE) + (questInfo.written.has(h) ? 0 : XP_WRITE);
 const ctRank = h => (CT.g.by.get(h) || {}).rank ?? 1e9;
 
 /* Every character in the tree: the core where it is one, and all it grows. */
@@ -505,21 +515,23 @@ function ctPaintHead(){
 }
 
 /* The scholar, at the very start of the Characters tab's strip in both
-   views: the level, in a ring that fills as the characters in view are
-   learned — this map's on the map, the chosen level's (or all of them)
-   over the grid — then the XP and the bar to the next level. The ring's
-   first character already shows, however many there are; a tap says how
-   many (boot.js). */
+   views: the level in its badge, the title, the XP into the level out of
+   what the level takes, and the bar to the next. One measure, XP — the
+   badge's ring used to fill with the share of the map learned while the bar
+   beside it filled with XP, two bars that meant different things. How much
+   of the map is learned is on the core's own ring, and in the sheet the box
+   opens: how XP works, the titles, and the next quest (boot.js). */
 function ctPaintMe(p, line){
   const me = $("#sk-me");
   if(!me) return;
-  const {xp, rank} = questInfo, into = xp % 150;
-  const ring = p.total ? Math.max(p.learned ? 2 : 0, p.learned / p.total * 100).toFixed(1) : 0;
+  const {xp} = questInfo, lv = xpLevel(xp), title = ctTitle(lv.level);
+  const pct = (lv.into / lv.need * 100).toFixed(1);
   CT.meLine = line;
-  me.innerHTML = `<button class="sk-ring" type="button" style="--p:${ring}" title="${esc(line)}" aria-label="${esc(line)}">
-      <span class="sk-rank" aria-hidden="true">${rank}</span></button>
-    <span class="sk-me-t" title="Level ${rank} · ${esc(ctTitle(rank))} · ${num(xp)} XP in all, ${150 - into} to level ${rank + 1}"><b>Lv ${rank}<em> · ${esc(ctTitle(rank))}</em></b><small>${num(into)}<em>/150</em> XP</small>
-    <span class="sk-bar" role="progressbar" aria-label="XP towards the next level" aria-valuemin="0" aria-valuemax="150" aria-valuenow="${into}"><i style="width:${(into / 150 * 100).toFixed(1)}%"></i></span></span>`;
+  const say = `Level ${lv.level}, ${title}: ${num(lv.into)} of ${num(lv.need)} XP to level ${lv.level + 1}. How XP works`;
+  me.innerHTML = `<button class="sk-me-b" type="button" title="${esc(say)}" aria-label="${esc(say)}">
+    <span class="sk-ring" style="--p:${pct}" aria-hidden="true"><span class="sk-rank">${lv.level}</span></span>
+    <span class="sk-me-t" aria-hidden="true"><b>Lv ${lv.level}<em> · ${esc(title)}</em></b><small>${num(lv.into)}/${num(lv.need)}<em> XP</em></small>
+    <span class="sk-bar"><i style="width:${pct}%"></i></span></span></button>`;
 }
 /* Over the grid: the ring is the characters it shows — a level, or all. */
 function ctPaintGridMe(list, level){
@@ -574,6 +586,33 @@ function sizeCharTree(){
 
 /* The panel sits beside the map where the window has room for both. */
 const ctDocked = () => !!window.matchMedia && matchMedia("(min-width:1100px)").matches;
+/* Where it has not, it floats over the map: over its right side between 700
+   and 1099 pixels wide, over its foot on a phone. The camera takes the part
+   it covers as off the screen — the edges, the fit, what is shown when it is
+   picked — so the far end of the map can always be brought out from under
+   it. Measured when the panel comes and goes and when the window changes,
+   not on every frame of a drag. Returns whether it changed. */
+function mmMeasureCover(){
+  const box = $("#ctree"), el = $("#ct-insp");
+  let r = 0, b = 0;
+  if(box && el && !el.hidden && !ctDocked()){
+    const a = box.getBoundingClientRect(), p = el.getBoundingClientRect();
+    if(a.width && p.width && p.height){
+      if(p.left > a.left + a.width * .3) r = clamp(Math.round(a.right - p.left + 12), 0, a.width * .7);
+      else if(p.top > a.top + a.height * .2) b = clamp(Math.round(a.bottom - p.top + 12), 0, a.height * .7);
+    }
+  }
+  const was = CT.cover || {r: 0, b: 0};
+  CT.cover = {r, b};
+  return was.r !== r || was.b !== b;
+}
+const mmCov = () => CT.cover || {r: 0, b: 0};
+/* the panel came or went: the camera eases into the edges as they now stand
+   rather than jumping there on its next move */
+function mmCoverChanged(){
+  if(!mmMeasureCover() || !CT.lay) return;
+  if(!CT.free && !CT.glide) mmSettle();
+}
 
 /* ---------------- a new core ---------------- */
 
@@ -838,13 +877,14 @@ function mmSay(h){
   return `${h}${c ? ` ${c.p}` : ""}, ${a.short || "component"}. ${CT_STATES[st]}${c ? `, HSK ${levelLabel(c.lv)}` : ""}${
     st === "locked" && p ? `. Learn ${p} to open it` : ""}${h === CT.quest ? ". Next quest" : ""}`;
 }
-/* the knob that opens a character on the map: how much it would show */
+/* the knob that opens a character on the map: how much it would show — the
+   characters built on it, as a fork and a count (a "+12" there read as XP) */
 function mmKnob(h, cls = "mm-knob"){
   const n = mmMore(h), open = CT.open.has(h);
   if(!n) return "";
   const kids = (CT.tree.branches.get(h) || []).length;
   return `<button class="${cls}${kids ? " has" : ""}" type="button" data-ct="toggle" data-arg="${esc(h)}" aria-expanded="${open}"
-    title="${open ? "Fold" : "Show"} what ${esc(h)} builds${kids ? ` (${kids} character${kids === 1 ? "" : "s"})` : ""} and its words">${open ? "−" : kids ? `+${kids}` : "›"}</button>`;
+    title="${open ? "Fold" : "Show"} what ${esc(h)} builds${kids ? ` (${kids} character${kids === 1 ? "" : "s"})` : ""} and its words">${open ? "−" : kids ? `${CT_FORK}${kids}` : "›"}</button>`;
 }
 
 /* The word at the core of a word's map. */
@@ -1014,7 +1054,7 @@ function mmReveal(key, cam){
   let right = 0;
   const walk = x => { right = Math.max(right, x.x + x.w); for(const k of x.kids) walk(k); };
   walk(b);
-  const W = box.clientWidth - (ctDocked() ? 0 : 0), k = cam.k;
+  const W = box.clientWidth - mmCov().r, k = cam.k;
   const over = cam.x + right * k - (W - 48);
   if(over > 0) cam.x -= Math.min(over, cam.x + b.x * k - 24);
   return cam;
@@ -1149,49 +1189,148 @@ function mmMarkKin(){
 /* ---------------- the camera ---------------- */
 
 const CT_ZMIN = .28, CT_ZMAX = 1.8;
-/* The room kept round the map, in screen pixels: about an eighth of the
-   view at each side and corner (56–140px across, 48–120px down), and below
-   the next quest's card at the top — so the map has space to breathe, but
-   not so much that it can be lost in empty canvas. */
+/* The map's window, measured when it changes size (ctWire) rather than on
+   every frame of a drag. */
+const mmW = () => CT.vw || ($("#ctree") || {}).clientWidth || 0;
+const mmH = () => CT.vh || ($("#ctree") || {}).clientHeight || 0;
+/* The room kept round the map, in screen pixels: about a third of the view
+   at each side (72–320px across, 64–280px down) — enough to push the map
+   well over to see round it, not so much that it can be lost in empty
+   canvas. It used to be an eighth, and a map not much bigger than the
+   window barely moved: it felt locked. */
 function mmEdges(){
-  const box = $("#ctree"), W = box ? box.clientWidth : 0, H = box ? box.clientHeight : 0;
-  return {mx: clamp(Math.round(W * .12), 56, 140), my: clamp(Math.round(H * .12), 48, 120),
-    top: Math.round(Math.min(mmTop(), H * .4)) + 16};
+  const c = mmCov(), W = mmW() - c.r, H = mmH() - c.b;
+  const my = clamp(Math.round(H * .34), 64, 280);
+  return {mx: clamp(Math.round(W * .34), 72, 320), my, top: Math.max(my, Math.round(Math.min(mmTop(), H * .4)) + 16)};
 }
-/* The view kept on the map: a map wider (or taller) than the window pans
-   until its edge is that room in from the window's, and no further; one
-   that fits stays whole in view. Every move of the camera — a drag, the
-   wheel, a pinch, a glide, the small map, a step shown — comes through
-   here. Returns whether it had to hold the view back. */
+/* Where the camera may stand at a zoom: a map wider (or taller) than the
+   window pans until its edge is that room in from the window's; one that
+   fits may move about within it. */
+function mmRange(k = CT.cam.k){
+  const e = CT.lay && CT.lay.ext, W = mmW(), H = mmH();
+  if(!e || !W) return null;
+  const {mx, my, top} = mmEdges(), c = mmCov();
+  const ax = mx - e.x0 * k, bx = W - c.r - mx - e.x1 * k;
+  const ay = top - e.y0 * k, by = H - c.b - my - e.y1 * k;
+  return {x0: Math.min(ax, bx), x1: Math.max(ax, bx), y0: Math.min(ay, by), y1: Math.max(ay, by)};
+}
+/* The view kept on the map. Every move of the camera — a drag, the wheel, a
+   pinch, a glide, the small map, a step shown — comes through here, except
+   a finger's own drag and the glide after it, which may go past an edge with
+   some give (mmRubber) and spring back after (mmSettle). Returns whether it
+   had to hold the view back. */
 function mmClamp(){
-  const box = $("#ctree"), e = CT.lay && CT.lay.ext;
-  if(!box || !e || !box.clientWidth) return false;
-  const {x, y, k} = CT.cam, W = box.clientWidth, H = box.clientHeight, {mx, my, top} = mmEdges();
-  const ax = mx - e.x0 * k, bx = W - mx - e.x1 * k;
-  const ay = top - e.y0 * k, by = H - my - e.y1 * k;
-  CT.cam.x = clamp(x, Math.min(ax, bx), Math.max(ax, bx));
-  CT.cam.y = clamp(y, Math.min(ay, by), Math.max(ay, by));
+  const r = mmRange();
+  if(!r) return false;
+  const {x, y} = CT.cam;
+  CT.cam.x = clamp(x, r.x0, r.x1);
+  CT.cam.y = clamp(y, r.y0, r.y1);
   return CT.cam.x !== x || CT.cam.y !== y;
 }
+/* Past an edge the map gives, less the further it is pulled, the way a
+   phone's lists do, rather than stopping dead under the finger. */
+const mmGive = (d, span) => { const s = Math.max(140, span * .5); return (1 - 1 / (d * .55 / s + 1)) * s; };
+const mmUngive = (g, span) => { const s = Math.max(140, span * .5), u = Math.min(g / s, .98); return (1 / (1 - u) - 1) * s / .55; };
+function mmRubber(v, lo, hi, span){
+  return v < lo ? lo - mmGive(lo - v, span) : v > hi ? hi + mmGive(v - hi, span) : v;
+}
+/* the other way: where the finger would be for the view to stand here */
+function mmUnrubber(v, lo, hi, span){
+  return v < lo ? lo - mmUngive(lo - v, span) : v > hi ? hi + mmUngive(v - hi, span) : v;
+}
+/* The camera drawn: the plane moved, and the dot grid under it. Only
+   transforms change, so nothing is painted again while the map moves: the
+   dots used to be the box's own background, moved by background-position,
+   which repainted the whole window on every frame of a drag — what made
+   panning by touch stutter. Now they are a layer of their own, moved by
+   less than one dot's spacing, and repainted only when the zoom changes
+   their spacing. */
 function mmCam(){
-  const plane = $("#ct-plane"), box = $("#ctree");
+  const plane = CT.planeEl && CT.planeEl.isConnected ? CT.planeEl : (CT.planeEl = $("#ct-plane"));
   if(!plane) return;
-  CT.held = mmClamp();
+  CT.held = CT.free ? false : mmClamp();
   const {x, y, k} = CT.cam;
-  plane.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(4)})`;
-  box.style.backgroundPosition = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
-  /* the dots spread out as the view draws back, rather than crowding */
-  const dot = 24 * k * (k < .5 ? 2 : 1);
-  box.style.backgroundSize = `${dot.toFixed(2)}px ${dot.toFixed(2)}px`;
-  box.classList.toggle("far", k < .55);
+  plane.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${k.toFixed(4)})`;
+  const grid = CT.gridEl && CT.gridEl.isConnected ? CT.gridEl : (CT.gridEl = $("#ctree .mm-grid"));
+  if(grid){
+    /* the dots spread out as the view draws back, rather than crowding */
+    const d = 24 * k * (k < .5 ? 2 : 1);
+    if(Math.abs(d - (CT.gridD || 0)) > .005){ CT.gridD = d; grid.style.backgroundSize = `${d.toFixed(3)}px ${d.toFixed(3)}px`; }
+    const ox = ((x % d) + d) % d - d, oy = ((y % d) + d) % d - d;
+    grid.style.transform = `translate3d(${ox.toFixed(2)}px,${oy.toFixed(2)}px,0)`;
+  }
+  const far = k < .55;
+  if(far !== CT.far){ CT.far = far; $("#ctree").classList.toggle("far", far); }
   mmMapSoon();
+}
+/* A finger moves many times a frame on some screens: each move sets where
+   the camera is, and the frame draws it once. */
+function mmCamSoon(){
+  if(CT.camFrame) return;
+  CT.camFrame = requestAnimationFrame(() => { CT.camFrame = 0; mmCam(); });
+}
+/* Let go mid-swipe: the map carries on and slows. Carried past an edge, a
+   spring takes it — the further out, the harder it pulls — and brings it
+   back to the edge in the same movement, the way a phone's lists do, rather
+   than stopping it dead and then easing it back. The spring is critically
+   damped, so it comes to rest at the edge without bouncing past it. */
+const MM_SPRING = .012;                 // its pull, per millisecond
+function mmGlideAxis(p, v, lo, hi, dt){
+  if(p >= lo && p <= hi){
+    v *= Math.pow(.95, dt / 16);
+    p += v * dt;
+    return [p, v];
+  }
+  const edge = p < lo ? lo : hi, w = MM_SPRING;
+  v += (-w * w * (p - edge) - 2 * w * v) * dt;
+  p += v * dt;
+  /* back across the edge: it stops there rather than running on into the map */
+  if((p - edge) * (edge === lo ? 1 : -1) >= 0 && Math.abs(v) < .4){ p = edge; v = 0; }
+  return [p, v];
+}
+function mmGlide(vx, vy){
+  let last = performance.now();
+  CT.free = true;
+  const step = now => {
+    let dt = Math.min(48, now - last); last = now;
+    const r = mmRange() || {x0: -Infinity, x1: Infinity, y0: -Infinity, y1: Infinity};
+    /* in small steps, so a slow frame cannot throw the spring out */
+    while(dt > 0){
+      const h = Math.min(4, dt); dt -= h;
+      [CT.cam.x, vx] = mmGlideAxis(CT.cam.x, vx, r.x0, r.x1, h);
+      [CT.cam.y, vy] = mmGlideAxis(CT.cam.y, vy, r.y0, r.y1, h);
+    }
+    mmCam();
+    const out = Math.max(r.x0 - CT.cam.x, CT.cam.x - r.x1, r.y0 - CT.cam.y, CT.cam.y - r.y1, 0);
+    if(Math.hypot(vx, vy) > .012 || out > .5) CT.glide = requestAnimationFrame(step);
+    else{ CT.glide = 0; CT.free = false; mmCam(); }
+  };
+  CT.glide = requestAnimationFrame(step);
+}
+/* Back inside the edges, gently, where a drag or a glide left the map past
+   them; otherwise the camera simply holds. */
+function mmSettle(){
+  const r = mmRange();
+  const x = r ? clamp(CT.cam.x, r.x0, r.x1) : CT.cam.x, y = r ? clamp(CT.cam.y, r.y0, r.y1) : CT.cam.y;
+  cancelAnimationFrame(CT.camAnim);
+  if((x === CT.cam.x && y === CT.cam.y) || REDUCED()){ CT.free = false; mmCam(); return; }
+  const x0 = CT.cam.x, y0 = CT.cam.y, start = performance.now(), ms = 380;
+  CT.free = true;
+  const frame = now => {
+    const p = Math.min(1, (now - start) / ms), e = 1 - Math.pow(1 - p, 3);
+    CT.cam.x = x0 + (x - x0) * e; CT.cam.y = y0 + (y - y0) * e;
+    if(p >= 1) CT.free = false;
+    mmCam();
+    if(p < 1) CT.camAnim = requestAnimationFrame(frame);
+  };
+  CT.camAnim = requestAnimationFrame(frame);
 }
 /* Where the view rests: the whole map where it reads at that size; else the
    core and the start of its first tier, at a size that reads. */
 function mmHome(ms = 420){
   const box = $("#ctree"), lay = CT.lay;
   if(!box || !lay || !box.clientWidth) return;
-  const W = box.clientWidth, H = box.clientHeight, top = mmTop(), e = lay.ext;
+  const c = mmCov(), W = box.clientWidth - c.r, H = box.clientHeight - c.b, top = mmTop(), e = lay.ext;
   const fit = Math.min((W - 64) / e.w, (H - top - 40) / e.h, 1);
   let cam;
   if(fit >= (mmPhone() ? .62 : .72)) cam = {k: fit, x: (W - e.w * fit) / 2 - e.x0 * fit, y: top + (H - top - e.h * fit) / 2 - e.y0 * fit};
@@ -1205,17 +1344,18 @@ function mmHome(ms = 420){
   }
   mmCamTo(cam, ms);
 }
-/* the room the next quest takes over the map's top */
-const mmTop = () => { const q = $("#sk-quest"); return q && q.offsetParent ? q.offsetTop + q.offsetHeight + 8 : 16; };
+/* the room kept at the map's top: the next quest's card stood there, and is put
+   away now (styles.css), so the map has the window to its top edge */
+const mmTop = () => 16;
 function mmFit(ms = 420){
   const box = $("#ctree"), e = CT.lay && CT.lay.ext;
   if(!box || !e) return;
-  const W = box.clientWidth, H = box.clientHeight, top = mmTop();
+  const c = mmCov(), W = box.clientWidth - c.r, H = box.clientHeight - c.b, top = mmTop();
   const k = clamp(Math.min((W - 64) / e.w, (H - top - 40) / e.h), CT_ZMIN, 1.2);
   mmCamTo({k, x: (W - e.w * k) / 2 - e.x0 * k, y: top + (H - top - e.h * k) / 2 - e.y0 * k}, ms);
 }
 function mmCamTo(to, ms = 420){
-  cancelAnimationFrame(CT.camAnim);
+  mmStopCam();
   if(!ms || REDUCED()){ Object.assign(CT.cam, to); mmCam(); return; }
   const c0 = {...CT.cam}, start = performance.now();
   const frame = now => {
@@ -1226,7 +1366,7 @@ function mmCamTo(to, ms = 420){
   };
   CT.camAnim = requestAnimationFrame(frame);
 }
-function mmStopCam(){ cancelAnimationFrame(CT.camAnim); cancelAnimationFrame(CT.glide); }
+function mmStopCam(){ cancelAnimationFrame(CT.camAnim); cancelAnimationFrame(CT.glide); CT.glide = 0; CT.free = false; }
 function mmZoomAt(px, py, k){
   k = clamp(k, CT_ZMIN, CT_ZMAX);
   const wx = (px - CT.cam.x) / CT.cam.k, wy = (py - CT.cam.y) / CT.cam.k;
@@ -1240,21 +1380,23 @@ function mmZoomBy(f){
   const wx = (px - CT.cam.x) / CT.cam.k, wy = (py - CT.cam.y) / CT.cam.k;
   mmCamTo({k, x: px - wx * k, y: py - wy * k}, 220);
 }
-/* An item brought into view, centred where it is off the screen. */
+/* An item brought into view in the part of the window the panel leaves
+   clear: centred there where it is far off the screen, and where it is only
+   partly hidden — under the panel, or cut by an edge — moved just far
+   enough to show it whole. */
 function mmShow(key, ms = 420){
   const box = $("#ctree"), it = mmItemBox(key, true);
   if(!box || !it) return;
-  const {x, y, k} = CT.cam, W = box.clientWidth, top = mmTop();
-  /* over a phone's map the panel takes the lower half: shown above it */
-  let H = box.clientHeight;
-  const insp = $("#ct-insp");
-  if(insp && !insp.hidden && !ctDocked()){
-    const cut = insp.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    if(cut > top + 60 && cut < H) H = cut + 70;
-  }
+  mmMeasureCover();
+  const {x, y, k} = CT.cam, c = mmCov(), W = box.clientWidth - c.r, H = box.clientHeight - c.b, top = mmTop();
+  const m = 24, foot = c.b ? 16 : 56;
   const sx = x + it.x * k, sy = y + it.y * k, sw = it.w * k, sh = it.h * k;
-  if(sx >= 24 && sy >= top && sx + sw <= W - 24 && sy + sh <= H - 70) return;
-  mmCamTo({k, x: W / 2 - (it.x + it.w / 2) * k, y: top + (H - top) / 2 - (it.y + it.h / 2) * k}, ms);
+  if(sx >= m && sy >= top && sx + sw <= W - m && sy + sh <= H - foot) return;
+  const far = sx + sw < 0 || sx > box.clientWidth || sy + sh < 0 || sy > box.clientHeight;
+  if(far){ mmCamTo({k, x: W / 2 - (it.x + it.w / 2) * k, y: top + (H - top) / 2 - (it.y + it.h / 2) * k}, ms); return; }
+  const dx = sw > W - 2 * m ? m - sx : sx < m ? m - sx : sx + sw > W - m ? W - m - (sx + sw) : 0;
+  const dy = sh > H - top - foot ? top - sy : sy < top ? top - sy : sy + sh > H - foot ? H - foot - (sy + sh) : 0;
+  mmCamTo({k, x: x + dx, y: y + dy}, Math.min(ms, 320));
 }
 
 /* The map of the whole map, in the corner: every box, and the view on it. */
@@ -1262,23 +1404,34 @@ function mmMapSoon(){
   if(CT.mapTimer) return;
   CT.mapTimer = requestAnimationFrame(() => { CT.mapTimer = 0; mmDrawMap(); });
 }
+/* Its colours, the theme's, read once and again when the theme changes
+   (ctWire), not on every frame of a drag. */
+function mmMapColours(){
+  if(CT.mapCols) return CT.mapCols;
+  const css = getComputedStyle($("#ctree")), col = v => css.getPropertyValue(v).trim();
+  return (CT.mapCols = {"--surface-2": col("--surface-2"), "--acc": col("--acc"), "--line-hot": col("--line-hot"), "--line": col("--line")});
+}
 function mmDrawMap(){
-  const cv = $("#mm-map"), box = $("#ctree"), lay = CT.lay;
-  if(!cv || !lay || !cv.offsetWidth) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.offsetWidth, H = cv.offsetHeight;
-  if(cv.width !== W * dpr){ cv.width = W * dpr; cv.height = H * dpr; }
-  const g = cv.getContext("2d"), css = getComputedStyle(box);
+  const cv = $("#mm-map"), lay = CT.lay;
+  if(!cv || !lay) return;
+  /* its size, measured as it grows and shrinks (ctWire) */
+  if(!CT.mapW){ CT.mapW = cv.offsetWidth; CT.mapH = cv.offsetHeight; }
+  if(!CT.mapW) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = CT.mapW, H = CT.mapH;
+  if(cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext("2d"), cols = mmMapColours(), box = {clientWidth: mmW(), clientHeight: mmH()};
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   /* The whole room the view can move in — the map and the space kept round
      it (mmEdges) — so the view's frame is always inside the small map, and
      its edges are the map's edges. The map's own ground shaded within it. */
   const e = lay.ext, kk = CT.cam.k, m = mmEdges();
-  const X0 = e.x0 - m.mx / kk, X1 = e.x1 + m.mx / kk, Y0 = e.y0 - m.top / kk, Y1 = e.y1 + m.my / kk;
+  const cov = mmCov();
+  const X0 = e.x0 - m.mx / kk, X1 = e.x1 + (m.mx + cov.r) / kk, Y0 = e.y0 - m.top / kk, Y1 = e.y1 + (m.my + cov.b) / kk;
   const s = Math.min((W - 6) / (X1 - X0), (H - 6) / (Y1 - Y0));
   const ox = (W - (X1 - X0) * s) / 2 - X0 * s, oy = (H - (Y1 - Y0) * s) / 2 - Y0 * s;
   CT.mapXform = {s, ox, oy};
-  const col = v => css.getPropertyValue(v).trim();
+  const col = v => cols[v];
   g.fillStyle = col("--surface-2"); g.globalAlpha = .55;
   g.beginPath();
   if(g.roundRect) g.roundRect(ox + e.x0 * s - 2, oy + e.y0 * s - 2, e.w * s + 4, e.h * s + 4, 3); else g.rect(ox + e.x0 * s - 2, oy + e.y0 * s - 2, e.w * s + 4, e.h * s + 4);
@@ -1297,7 +1450,8 @@ function mmDrawMap(){
   /* with the whole map on the screen there is nothing for it to find, and it
      only covers the corner */
   const sx = CT.cam.x + e.x0 * k, sy = CT.cam.y + e.y0 * k;
-  cv.classList.toggle("idle", sx >= 0 && sy >= 0 && sx + e.w * k <= box.clientWidth && sy + e.h * k <= box.clientHeight);
+  const idle = sx >= 0 && sy >= 0 && sx + e.w * k <= box.clientWidth && sy + e.h * k <= box.clientHeight;
+  if(idle !== CT.mapIdle){ CT.mapIdle = idle; cv.classList.toggle("idle", idle); }
 }
 function mmMapTo(e){
   const cv = $("#mm-map"), m = CT.mapXform;
@@ -1499,6 +1653,7 @@ function ctPaintInsp(){
   const key = CT.sel || (docked ? CT.root : "");
   if(!key){
     el.hidden = true; el.innerHTML = ""; CT.insp = ""; CT.writer = null;
+    mmCoverChanged();
     return;
   }
   const word = key.startsWith("w:") || (!!CT.word && key === CT.root);
@@ -1509,6 +1664,7 @@ function ctPaintInsp(){
   if(CT.insp === stamp) return;
   CT.insp = stamp;
   el.innerHTML = word ? mmWordHTML(wid, docked) : ctInspHTML(key, docked);
+  mmCoverChanged();
   el.querySelector(".ct-i-scroll").scrollTop = 0;
   CT.writer = null; // strokes load only when asked to play
   if(!word && CT.g.by.has(key)) wordsWithChar(key, 6).then(words => {
@@ -1596,13 +1752,20 @@ function mmCharBreakdown(ch, word){
 function ctInspHTML(key, docked){
   const a = ctAbout(key), c = a.c, t = CT.tree, isRoot = key === t.root;
   const st = ctState(key), stars = ctStars(key), up = t.parent.get(key), kids = t.branches.get(key) || [];
-  const inDeck = (CT.deck.get(key) || 0) > 0, reward = c ? ctReward(key) : 0;
+  const inDeck = (CT.deck.get(key) || 0) > 0;
   const kicker = isRoot ? (c ? "Core character" : "Radical · a component")
     : CT.word && up === t.root ? `A character of <span class="hz">${esc(t.root)}</span>`
     : ctPlaced(key) ? `Tier ${ctRoman(CT.depth.get(key))} character` : "Filed under this radical";
+  /* its quest's two steps and the XP each is worth, ticked once earned — a
+     lone "+30 XP" did not say what for */
+  const rec = questInfo.recognised.has(key), wrote = questInfo.written.has(key);
   const standing = c ? `<div class="sk-i-st">
       <span class="sk-badge ${st}">${st === "locked" ? CT_LOCK : ""}${CT_STATES[st]}</span>${mmStars(stars)}
-      ${reward && st !== "locked" ? `<span class="sk-xp">+${reward} XP</span>` : ""}${key === CT.quest ? `<span class="sk-badge next">Next quest</span>` : ""}
+      ${key === CT.quest ? `<span class="sk-badge next">Next quest</span>` : ""}
+    </div>
+    <div class="sk-i-xp" title="XP from this character's quest: each step earns it once">
+      <span class="${rec ? "done" : ""}">${rec ? `${CT_TICK}Recognised · ${XP_RECOGNISE} XP earned` : `Recognise · <b>+${XP_RECOGNISE} XP</b>`}</span>
+      <span class="${wrote ? "done" : ""}">${wrote ? `${CT_TICK}Written · ${XP_WRITE} XP earned` : `Write · <b>+${XP_WRITE} XP</b>`}</span>
     </div>` : "";
   const needs = st === "locked" && up ? `<div class="sk-i-req">
       <button class="sk-i-reqg hz" type="button" data-ct="pick" data-arg="${esc(up)}" title="Show ${esc(up)}">${esc(up)}</button>
@@ -1707,7 +1870,11 @@ function ctCommand(what, arg){
   else if(what === "fit"){ CT.touched = false; mmFit(); }
   else if(what === "progress") toast(ctLearnedLine(ctProgress()));
   else if(what === "strokes"){
-    if(!CT.writer) CT.writer = mountWriter("ct-i-host", CT.sel || CT.root, {mode: "demo", size: 104, autoplay: false});
+    /* drawn to the box it plays in: 104px on a wide screen, 76px on a
+       phone, where a writer drawn at 104 ran off the box's edges */
+    const host = $("#ct-i-host");
+    const size = host ? Math.round(Math.min(host.clientWidth, host.clientHeight)) || 104 : 104;
+    if(!CT.writer) CT.writer = mountWriter("ct-i-host", CT.sel || CT.root, {mode: "demo", size, autoplay: false});
     if(CT.writer) CT.writer.animate();
   }
   else if(what === "back"){
@@ -1729,15 +1896,36 @@ function ctWire(){
      not a click on what it ended over */
   let pan = null, pinch = null, moved = false, trace = [], dragged = 0;
   const over = el => !!el.closest(".mm-hud");
+  /* The window's size, kept as it changes, so a drag reads nothing from the
+     page while it runs (mmW, mmH). */
+  const measure = () => {
+    CT.vw = box.clientWidth; CT.vh = box.clientHeight;
+    mmMeasureCover();
+    if(CT.lay && !CT.free) mmCamSoon();
+  };
+  measure();
+  if(window.ResizeObserver) new ResizeObserver(measure).observe(box);
+  /* where a drag starts from: the camera as it stands — or, held past an
+     edge by a glide the press stopped, where a finger would have to be to
+     hold it there, so it does not jump */
+  const grab = (x, y) => {
+    const r = mmRange();
+    return {x, y, cx: r ? mmUnrubber(CT.cam.x, r.x0, r.x1, mmW()) : CT.cam.x, cy: r ? mmUnrubber(CT.cam.y, r.y0, r.y1, mmH()) : CT.cam.y};
+  };
 
   box.addEventListener("pointerdown", e => {
     if(e.button > 1 || over(e.target)) return;
+    const free = CT.free;
     mmStopCam();
+    CT.free = free;
     pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
-    if(pts.size === 1){ pan = {x: e.clientX, y: e.clientY, cx: CT.cam.x, cy: CT.cam.y}; moved = false; trace = []; }
+    if(pts.size === 1){ pan = grab(e.clientX, e.clientY); moved = false; trace = []; }
     else if(pts.size === 2){
+      /* where the box is, read once for the whole pinch */
       const [p, q] = [...pts.values()], b = box.getBoundingClientRect();
-      pinch = {d: Math.hypot(p.x - q.x, p.y - q.y) || 1, mx: (p.x + q.x) / 2 - b.left, my: (p.y + q.y) / 2 - b.top, cam: {...CT.cam}};
+      CT.free = false;
+      pinch = {d: Math.hypot(p.x - q.x, p.y - q.y) || 1, left: b.left, top: b.top,
+        mx: (p.x + q.x) / 2 - b.left, my: (p.y + q.y) / 2 - b.top, cam: {...CT.cam}};
       moved = true;
       for(const id of pts.keys()) try{ box.setPointerCapture(id); }catch(_){}
     }
@@ -1746,33 +1934,38 @@ function ctWire(){
     if(!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
     if(pinch && pts.size >= 2){
-      const [p, q] = [...pts.values()], b = box.getBoundingClientRect();
-      const d = Math.hypot(p.x - q.x, p.y - q.y) || 1, mx = (p.x + q.x) / 2 - b.left, my = (p.y + q.y) / 2 - b.top;
+      const [p, q] = [...pts.values()];
+      const d = Math.hypot(p.x - q.x, p.y - q.y) || 1, mx = (p.x + q.x) / 2 - pinch.left, my = (p.y + q.y) / 2 - pinch.top;
       const k = clamp(pinch.cam.k * d / pinch.d, CT_ZMIN, CT_ZMAX);
       const wx = (pinch.mx - pinch.cam.x) / pinch.cam.k, wy = (pinch.my - pinch.cam.y) / pinch.cam.k;
       CT.cam.k = k; CT.cam.x = mx - wx * k; CT.cam.y = my - wy * k;
       CT.touched = true;
-      mmCam();
+      mmCamSoon();
       return;
     }
     if(!pan) return;
-    const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
-    if(!moved && Math.hypot(dx, dy) < 6) return;
+    let dx = e.clientX - pan.x, dy = e.clientY - pan.y;
     if(!moved){
+      if(Math.hypot(dx, dy) < (e.pointerType === "mouse" ? 4 : 8)) return;
       moved = true;
+      /* the drag starts from here, so the map does not leap by the few
+         pixels it took to tell a drag from a tap */
+      pan.x = e.clientX; pan.y = e.clientY; dx = 0; dy = 0;
       try{ box.setPointerCapture(e.pointerId); }catch(_){}
       box.classList.add("grabbing");
       if(CT.hover){ CT.hover = ""; mmMarkKin(); }
     }
-    CT.cam.x = pan.cx + dx; CT.cam.y = pan.cy + dy;
+    /* the map follows the finger exactly inside its edges, and gives past
+       them (mmRubber) rather than stopping dead */
+    const r = mmRange();
+    CT.free = true;
+    CT.cam.x = r ? mmRubber(pan.cx + dx, r.x0, r.x1, mmW()) : pan.cx + dx;
+    CT.cam.y = r ? mmRubber(pan.cy + dy, r.y0, r.y1, mmH()) : pan.cy + dy;
     CT.touched = true;
-    mmCam();
-    /* held at the map's edge: the drag goes on from where the view stopped,
-       so it comes back the moment the finger does */
-    if(CT.held){ pan.cx = CT.cam.x - dx; pan.cy = CT.cam.y - dy; }
+    mmCamSoon();
     const now = performance.now();
     trace.push({t: now, x: e.clientX, y: e.clientY});
-    while(trace.length > 2 && now - trace[0].t > 90) trace.shift();
+    while(trace.length > 2 && now - trace[0].t > 100) trace.shift();
   });
   const up = e => {
     if(!pts.has(e.pointerId)) return;
@@ -1780,28 +1973,22 @@ function ctWire(){
     if(pinch && pts.size < 2){
       pinch = null;
       const [p] = [...pts.values()];
-      if(p) pan = {x: p.x, y: p.y, cx: CT.cam.x, cy: CT.cam.y};
+      if(p) pan = grab(p.x, p.y);
       trace = [];
+      if(!p) mmSettle();
       return;
     }
     if(pts.size) return;
     box.classList.remove("grabbing");
     pan = null;
     if(moved) dragged = performance.now();
-    /* let go mid-swipe: the map carries on and slows */
+    /* let go mid-swipe: the map carries on and slows (mmGlide); otherwise
+       it springs back inside its edges if it was pulled past them */
     const a = trace[0], b = trace[trace.length - 1];
-    if(moved && a && b && b.t - a.t > 10 && performance.now() - b.t < 60 && !REDUCED()){
-      let vx = (b.x - a.x) / (b.t - a.t), vy = (b.y - a.y) / (b.t - a.t), last = performance.now();
-      const step = now => {
-        const dt = Math.min(40, now - last); last = now;
-        CT.cam.x += vx * dt; CT.cam.y += vy * dt;
-        mmCam();
-        const f = Math.pow(.93, dt / 16); vx *= f; vy *= f;
-        if(CT.held){ vx = 0; vy = 0; }
-        CT.glide = Math.hypot(vx, vy) > .02 ? requestAnimationFrame(step) : 0;
-      };
-      CT.glide = requestAnimationFrame(step);
-    }
+    if(moved && a && b && b.t - a.t > 10 && performance.now() - b.t < 80 && !REDUCED()){
+      if(CT.camFrame){ cancelAnimationFrame(CT.camFrame); CT.camFrame = 0; mmCam(); }
+      mmGlide((b.x - a.x) / (b.t - a.t), (b.y - a.y) / (b.t - a.t));
+    }else mmSettle();
   };
   box.addEventListener("pointerup", up);
   box.addEventListener("pointercancel", up);
@@ -1815,7 +2002,7 @@ function ctWire(){
     const cmd = e.target.closest("[data-ct]");
     if(cmd){ ctCommand(cmd.dataset.ct, cmd.dataset.arg); return; }
     const item = e.target.closest("[data-k]");
-    if(item){ ctSelect(item.dataset.k); return; }
+    if(item){ ctSelect(item.dataset.k, {show: !ctDocked()}); return; }
     if(!over(e.target) && CT.sel) ctSelect("");
   }, true);
   /* a double click starts a character's quest, or opens a word */
@@ -1926,7 +2113,7 @@ function ctWire(){
   map.addEventListener("pointerleave", e => { if(e.pointerType === "mouse"){ resting = false; if(map.classList.contains("big")) big(true, 1600); } });
   box.addEventListener("pointerdown", () => { if(map.classList.contains("big")) big(false); });
   /* it is drawn again as it grows and shrinks */
-  if(window.ResizeObserver) new ResizeObserver(() => mmMapSoon()).observe(map);
+  if(window.ResizeObserver) new ResizeObserver(() => { CT.mapW = map.offsetWidth; CT.mapH = map.offsetHeight; mmMapSoon(); }).observe(map);
   map.addEventListener("pointerdown", e => {
     e.stopPropagation();
     if(!map.classList.contains("big")){ big(true); return; }
@@ -1941,7 +2128,7 @@ function ctWire(){
     map.addEventListener("pointercancel", done);
   });
   /* a theme picked repaints the small map in it */
-  new MutationObserver(() => mmMapSoon()).observe(document.documentElement, {attributes: true, attributeFilter: ["data-skin"]});
+  new MutationObserver(() => { CT.mapCols = null; mmMapSoon(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-skin"]});
   /* the window across the line where the panel docks: it moves */
   if(window.matchMedia){
     const mq = matchMedia("(min-width:1100px)");

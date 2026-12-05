@@ -268,10 +268,11 @@
     renderEntries();
   }
 
-  async function recordMockResult({ id, paperId, level, correct, total, sections, parts, duration, completedAt, responses, flags, missed }) {
+  // Tests no longer have flags; ones saved with them still read (see mockResult above).
+  async function recordMockResult({ id, paperId, level, correct, total, sections, parts, duration, completedAt, responses, missed }) {
     const entryId = typeof id === "string" && /^[\w-]{1,128}$/.test(id) ? "mock-" + id : "";
-    const result = { paperId, level: levelNumber(level), completedAt, correct, total, sections, parts, duration, responses, flags, missed };
-    for (const key of ["responses", "flags", "missed"]) if (result[key] === undefined) delete result[key];
+    const result = { paperId, level: levelNumber(level), completedAt, correct, total, sections, parts, duration, responses, missed };
+    for (const key of ["responses", "missed"]) if (result[key] === undefined) delete result[key];
     if (!entryId || !mockResult({ area: mockArea, mockResult: result })) throw new Error("Invalid mock test result");
     result.sections = sections.map(({ id: section, correct, total, answered, manual }) => ({
       id: section, correct, total, answered, manual,

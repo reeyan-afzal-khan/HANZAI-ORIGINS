@@ -10,6 +10,8 @@ node_modules/
 # runs and publishes it.
 .build/
 
+sources/
+
 # Signing material. Losing keys/*.jks means never shipping an update to
 # anyone who installed a build signed with it — back it up somewhere safe.
 # The Android build output is ignored by android/.gitignore.

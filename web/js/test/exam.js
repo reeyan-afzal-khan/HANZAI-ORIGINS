@@ -17,14 +17,17 @@
   const dialog = find("exam-confirm");
   const startDialog = find("exam-start-dialog");
   const papersRoute = "test";
-  const logbookRoute = "test/logbook";
   const reviewPrefix = "test/review/";
   // The HSK Logbook's own storage names, so its history carries over; profiles after the first get their own.
   const activeKey = HSKTest.key("hsk-logbook.active-test.v1");
   const legacyDraftKey = HSKTest.key("hsk-logbook.mock-attempt.v1");
   const settingsKey = HSKTest.key("hsk-logbook.exam.v1");
   const prepareSeconds = 5 * 60;
+  // The booklet's share of the width before the papers are measured (autoSplit works out the rest).
   const defaultSplit = 0.56;
+  // The booklet is laid out at 780 pixels wide, or narrower, reflowing; it grows to no more than 1.3 times that.
+  const bookletWidth = 780;
+  const bookletMaxFit = 1.3;
   const paperCode = /^H[1-6]\d{4}[A-Z]?$/;
   const phaseNames = {
     prepare: "Details",
@@ -45,7 +48,6 @@
   let pronunciationRequest;
   let cardsRequest;
   let selectedLevel = settings.level || logbookAttempts().at(-1)?.level || 1;
-  let homeView = "papers";
   let pendingRecord;
   let startPaper;
   // The test in progress lives in memory only: a test is finished or cancelled as a whole.
@@ -53,6 +55,8 @@
   let activePaper;
   let result;
   let screen = "library";
+  // Marked on the tab from the start, not only once a screen changes: the papers page's layout keys on it (test.css).
+  main.dataset.examScreen = screen;
   let deadlineTimer;
   let loadedAudio = "";
   let audioMessage = "";
@@ -61,7 +65,6 @@
   let sectionQuestions = [];
   let warningShown;
   let displayedPage;
-  let updateBooklet;
   let answerSheet;
   let pendingSheetQuestion;
   let guideChecked = false;
@@ -116,12 +119,20 @@
       // Defaults below.
     }
     const share = Number(stored?.split);
+    // The answer sheet's details for auto-fill; a name typed before there was a sheet carries over.
+    const sheet = HSKTest.cleanSheet(stored?.sheet);
+    if (!sheet.name && typeof stored?.candidate === "string") sheet.name = stored.candidate.trim().slice(0, 40);
     return {
       pictures: stored?.pictures === "colour" ? "colour" : "print",
-      candidate: typeof stored?.candidate === "string" ? stored.candidate.slice(0, 40) : "",
+      autofill: stored?.autofill === true,
+      sheet,
+      roll: /^\d{5}$/.test(stored?.roll ?? "") ? stored.roll : "",
+      centre: /^\d{3}$/.test(stored?.centre ?? "") ? stored.centre : "",
       level: Number.isInteger(stored?.level) && stored.level >= 1 && stored.level <= 6 ? stored.level : 0,
       // Booklet share of the width, how the mouse wheel acts on the papers, and each paper's zoom.
-      split: Number.isFinite(share) && share >= 0.2 && share <= 0.85 ? share : defaultSplit,
+      // The split is null until the splitter is moved: the papers' shapes set it (autoSplit). The
+      // old fixed default, 0.56, was saved with every other setting, so it reads as null too.
+      split: Number.isFinite(share) && share >= 0.2 && share <= 0.85 && Math.abs(share - defaultSplit) > 0.001 ? share : null,
       wheel: stored?.wheel === "scroll" ? "scroll" : "zoom",
       zoom: { booklet: clampZoom(stored?.zoom?.booklet ?? 1), sheet: clampZoom(stored?.zoom?.sheet ?? 1) },
     };
@@ -246,7 +257,8 @@
   // The booklet and answer sheet pan and zoom like a PDF viewer, side by side with a splitter.
   const wheelZooms = () => settings.wheel === "zoom";
   const bookletViewer = createPaperViewer(find("exam-page-body"), {
-    designWidth: 780,
+    designWidth: bookletWidth,
+    maxFit: bookletMaxFit,
     label: "Question booklet",
     zoom: settings.zoom.booklet,
     wheelZooms,
@@ -255,8 +267,10 @@
       saveSettings();
     },
   });
+  // The answer sheet covers its pane at 100%: a scan of fixed shape, it is only legible with size.
   const sheetViewer = createPaperViewer(find("exam-answer-sheet"), {
     designWidth: 1114,
+    cover: true,
     label: "Answer sheet",
     zoom: settings.zoom.sheet,
     wheelZooms,
@@ -267,7 +281,9 @@
   });
   const stage = find("exam-stage");
   const splitter = find("exam-splitter");
+  // null: worked out from the papers (autoSplit); a number: where the splitter was left.
   let splitShare = settings.split;
+  let shownShare = defaultSplit;
 
   function splitRange() {
     const width = stage.getBoundingClientRect().width;
@@ -275,14 +291,37 @@
     return { min: Math.max(0.25, 340 / width), max: Math.min(0.8, 1 - 320 / width) };
   }
 
+  // The answer sheet is a scan of fixed shape, an A4 page, and is only legible with width; the
+  // booklet reflows to any width. So the sheet gets the width that fits its page to the pane from
+  // top to bottom at 100%, and the booklet takes the rest, keeping at least about a third — and,
+  // on a wide screen, no more than it can use: past its largest size its page would only gain
+  // margins, so the sheet has that too.
+  function autoSplit() {
+    const width = stage.getBoundingClientRect().width - 14;
+    const viewport = find("exam-answer-sheet");
+    const height = viewport.clientHeight;
+    if (width <= 0 || !height) return defaultSplit;
+    const style = getComputedStyle(viewport);
+    const card = activePaper?.cards?.[0];
+    const aspect = card?.width ? card.height / card.width : 1534 / 1114;
+    const page = (height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 1) / aspect;
+    // The viewport's padding and scrollbar gutter, and the pane's borders, come on top of the page.
+    const chrome = viewport.offsetWidth - viewport.clientWidth + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 2;
+    const booklet = Math.min(1 - (page + chrome) / width, (bookletWidth * bookletMaxFit + chrome) / width);
+    return Math.min(0.62, Math.max(0.36, booklet));
+  }
+
   function applySplit(share, save = false) {
     const { min, max } = splitRange();
-    splitShare = Math.min(Math.max(share, min), Math.max(min, max));
-    stage.style.setProperty("--booklet-fr", (splitShare * 100).toFixed(2) + "fr");
-    stage.style.setProperty("--sheet-fr", ((1 - splitShare) * 100).toFixed(2) + "fr");
-    const percent = Math.round(splitShare * 100);
+    const wanted = share == null ? autoSplit() : share;
+    shownShare = Math.min(Math.max(wanted, min), Math.max(min, max));
+    splitShare = share == null ? null : shownShare;
+    stage.style.setProperty("--booklet-fr", (shownShare * 100).toFixed(2) + "fr");
+    stage.style.setProperty("--sheet-fr", ((1 - shownShare) * 100).toFixed(2) + "fr");
+    const percent = Math.round(shownShare * 100);
     splitter.setAttribute("aria-valuenow", String(percent));
-    splitter.setAttribute("aria-valuetext", "Booklet " + percent + "%, answer sheet " + (100 - percent) + "%");
+    splitter.setAttribute("aria-valuetext", "Booklet " + percent + "%, answer sheet " + (100 - percent) + "%"
+      + (splitShare == null ? ", fitted to the papers" : ""));
     if (save) {
       settings.split = splitShare;
       saveSettings();
@@ -365,25 +404,29 @@
     renderProgress(find("exam-progress"), { level: selectedLevel, attempts, papers: matches, onPick: openStartDialog });
   }
 
+  // The logbook's analytics live on the You page (navigation.js), which asks for them through
+  // HSKTest.showLogbook. The level shown in depth is the one picked in its table, else the
+  // level of the latest test, else the level the papers are showing.
+  let logbookLevel = 0;
+  const youShowing = () => !document.getElementById("v-you")?.classList.contains("hidden");
   function renderLogbookView() {
-    renderAnalytics(find("exam-analytics"), { level: selectedLevel, attempts: logbookAttempts(), catalog: catalog ?? [] });
+    const attempts = logbookAttempts();
+    const level = logbookLevel || attempts.at(-1)?.level || selectedLevel;
+    renderAnalytics(find("exam-analytics"), { level, attempts, catalog: catalog ?? [] });
   }
+  HSKTest.showLogbook = async () => {
+    if (!catalog) await loadCatalog();
+    renderLogbookView();
+  };
 
   function refreshHome() {
     renderLevels();
-    if (screen !== "library" || !catalog) return;
-    if (homeView === "logbook") renderLogbookView();
-    else renderCatalog();
+    if (!catalog) return;
+    if (youShowing()) renderLogbookView();
+    if (screen === "library") renderCatalog();
   }
 
-  function showHome(view) {
-    homeView = view;
-    find("exam-papers-view").hidden = view !== "papers";
-    find("exam-logbook-view").hidden = view !== "logbook";
-    for (const link of root.querySelectorAll("[data-subnav]")) {
-      if (link.dataset.subnav === view) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    }
+  function showHome() {
     refreshHome();
   }
 
@@ -470,6 +513,7 @@
       history.textContent = "You haven’t taken this paper yet.";
       delete history.dataset.status;
     }
+    paintAutofillNote(find("exam-start-autofill"));
     find("exam-start").disabled = true;
     find("exam-start-status").textContent = "Loading the paper…";
     startDialog.returnValue = "";
@@ -491,6 +535,7 @@
     pendingRecord = undefined;
     startPaper = undefined;
     if (startDialog.returnValue === "start" && paper && !attempt) beginPrepare(paper);
+    else if (startDialog.returnValue === "settings") HSKTest.openAutofill();
   });
 
   // Sitting the test: five minutes for candidate details, then the timed sections.
@@ -520,23 +565,6 @@
     return plan;
   }
 
-  function renderPhases(list) {
-    const plan = ["prepare", ...phasePlan()];
-    const current = plan.indexOf(attempt.phase);
-    list.replaceChildren(...plan.map((phase, index) => {
-      const label = element("li", "", phaseNames[phase]);
-      label.dataset.state = index < current ? "done" : index === current ? "current" : "next";
-      if (index === current) label.setAttribute("aria-current", "step");
-      return label;
-    }));
-    if (mobileExam.matches) {
-      const active = list.querySelector('[aria-current="step"]');
-      requestAnimationFrame(() => {
-        list.scrollLeft += active.getBoundingClientRect().right - list.getBoundingClientRect().right;
-      });
-    }
-  }
-
   function setClock(target, seconds) {
     const value = Math.max(0, Math.ceil(seconds));
     const time = [Math.floor(value / 60), value % 60].map((part) => String(part).padStart(2, "0")).join(":");
@@ -556,9 +584,14 @@
     }
   }
 
+  // The recording's state sits in the header, beside its volume: said aloud always, shown only when
+  // it asks something of you (loading, buffering, paused, failed), not while it simply plays.
+  const playingMessage = "Listening audio is playing.";
   function refreshAudioBanner() {
     if (screen !== "sitting" || attempt?.phase !== "listening") return;
-    find("exam-phase-instruction").textContent = audioMessage || "The listening recording plays once.";
+    const line = find("exam-phase-instruction");
+    line.textContent = audioMessage || "The listening recording plays once.";
+    line.dataset.quiet = String(!audioMessage || audioMessage === playingMessage);
     find("exam-play").hidden = !audio.paused || !audioMessage;
   }
 
@@ -614,30 +647,10 @@
     return "";
   }
 
-  function responseCount() {
-    return sectionQuestions.filter(({ question }) => hasResponse(attempt.answers[question.n])).length;
-  }
-
-  function nextUnanswered() {
-    const current = sectionQuestions.findIndex(({ question }) => question.n === attempt.question);
-    return sectionQuestions.slice(current + 1).concat(sectionQuestions.slice(0, current + 1))
-      .find(({ question }) => !hasResponse(attempt.answers[question.n]));
-  }
-
+  // The sheet shows what is marked on it and nothing more: as on paper, no count of the marks made,
+  // no flags and no way from a question to its answer — the candidate keeps track themself.
   function refreshPaperState() {
-    const answered = responseCount();
-    find("exam-sheet-count").textContent = answered + " of " + sectionQuestions.length + " marked";
-    find("exam-unanswered").disabled = !nextUnanswered();
-    const flagged = attempt.flags.includes(attempt.question);
-    find("exam-flag").setAttribute("aria-pressed", String(flagged));
-    find("exam-flag-label").textContent = "Flag Q" + attempt.question;
-    find("exam-flag").setAttribute("aria-label", "Flag question " + attempt.question + " for review");
-    answerSheet?.update({
-      answers: attempt.answers,
-      writingParts: attempt.writingParts,
-      flags: attempt.flags,
-      currentQuestion: attempt.question,
-    });
+    answerSheet?.update({ answers: attempt.answers, writingParts: attempt.writingParts });
   }
 
   function setPaperView(view) {
@@ -646,48 +659,36 @@
     find("exam-show-sheet").setAttribute("aria-pressed", String(view === "sheet"));
   }
 
-  function revealAnswer(number, options) {
+  // A phone shows the sheet behind its tab: a row asked for while the booklet is showing waits for it.
+  function revealAnswer(number) {
     if (mobileExam.matches && find("exam-stage").dataset.view !== "sheet") {
       pendingSheetQuestion = number;
       return;
     }
     pendingSheetQuestion = undefined;
-    answerSheet?.reveal(number, options);
+    answerSheet?.reveal(number);
   }
 
-  function followBookletQuestion(number) {
-    showQuestion(number);
-    setPaperView("sheet");
-    revealAnswer(number, { focus: true });
-  }
-
-  function followSheetQuestion(number) {
-    setPaperView("booklet");
-    showQuestion(number, { focus: true });
-  }
-
-  function showQuestion(number, { focus = false, reveal = false } = {}) {
+  // Opens the booklet at the page a question is on. The question is kept only to know that page again:
+  // answer transfer reopens the listening section where it was left. Nothing on the page is marked as current.
+  function showQuestion(number, { reveal = false } = {}) {
     const entry = sectionQuestions.find(({ question }) => question.n === number);
     if (!entry) return;
     const { page, pageIndex } = entry;
     attempt.question = number;
     if (page !== displayedPage) {
       const section = activeSection();
-      const body = find("exam-page-body");
       const summaryRead = attempt.phase === "summary-read";
       const fromMemory = attempt.phase === "writing" && Boolean(readingWindow());
       displayedPage = page;
-      updateBooklet = renderBookletPage(bookletViewer.surface, {
-        scroller: body,
+      renderBookletPage(bookletViewer.surface, {
         paper: activePaper.exam,
         section,
         page,
-        questionNumber: number,
         summaryRead,
         fromMemory,
         chinese,
         picture,
-        onQuestion: summaryRead ? undefined : followBookletQuestion,
       });
       bookletViewer.top();
       find("exam-paper-range").textContent = summaryRead ? "Source article"
@@ -696,16 +697,16 @@
       find("exam-prev").disabled = pageIndex === 0;
       find("exam-next").disabled = pageIndex === section.pages.length - 1;
     }
-    updateBooklet(number, { focus });
-    refreshPaperState();
     if (reveal) revealAnswer(number);
   }
 
+  // Turning the booklet's page leaves the answer sheet where it lies, as turning a printed booklet
+  // does: it used to scroll the sheet to the new page's first question each time.
   function turnPage(direction) {
     const section = activeSection();
     const index = section.pages.indexOf(displayedPage);
     const page = section.pages[index + direction];
-    if (page) showQuestion(page.first, { reveal: true });
+    if (page) showQuestion(page.first);
   }
 
   function renderSitting(focus = true) {
@@ -714,21 +715,25 @@
     displayedPage = undefined;
     pendingSheetQuestion = undefined;
     find("exam-sitting-title").textContent = phaseNames[attempt.phase];
+    // A two-word name ("Answer transfer") takes two lines in a phone's header, in place of the paper's code.
+    find("exam-sitting-title").parentElement.dataset.long = String(phaseNames[attempt.phase].length > 10);
     find("exam-sitting-id").textContent = "HSK " + activePaper.exam.level + " · " + attempt.id;
     warningShown = undefined;
     find("exam-time-status").textContent = "";
     const listening = attempt.phase === "listening";
     find("exam-timer-label").textContent = listening ? "Audio remaining" : "Time left";
     find("exam-volume").hidden = !listening;
-    find("exam-audio-icon").hidden = !listening;
+    // An <svg> has no hidden property: the attribute is set itself.
+    find("exam-audio-icon").toggleAttribute("hidden", !listening);
     find("exam-play").hidden = true;
     const instruction = listening ? audioMessage || "The listening recording plays once." : phaseInstruction();
-    find("exam-phase-instruction").textContent = instruction;
-    find("exam-banner").hidden = !instruction;
+    const line = find("exam-phase-instruction");
+    line.textContent = instruction;
+    line.dataset.quiet = String(listening);
+    find("exam-header-status").hidden = !listening && !instruction;
     const editable = canAnswer();
     find("exam-paper-tabs").hidden = !editable;
     find("exam-sheet-panel").hidden = !editable;
-    find("exam-flag").hidden = !editable;
     find("exam-pagination").hidden = !editable;
     stage.dataset.summary = String(!editable);
     splitter.hidden = !editable;
@@ -739,6 +744,9 @@
       : section.id === activePaper.exam.sections.at(-1).id ? "Hand in test" : "Finish section";
     const sheet = find("exam-answer-sheet");
     const tools = find("exam-sheet-tools");
+    // Which of the sheet's rows this section uses, as the invigilator would say: fixed, not a tally.
+    find("exam-sheet-range").textContent = section.first === section.last ? "Question " + section.first
+      : "Questions " + section.first + "–" + section.last;
     if (editable) {
       answerSheet = renderAnswerSheet(sheetViewer.surface, {
         scroller: sheet,
@@ -749,10 +757,7 @@
         section,
         answers: attempt.answers,
         writingParts: attempt.writingParts,
-        flags: attempt.flags,
-        currentQuestion: attempt.question,
         onAnswer: recordResponse,
-        onQuestion: followSheetQuestion,
       });
     } else {
       sheetViewer.surface.replaceChildren();
@@ -765,16 +770,52 @@
     const saved = sectionQuestions.find(({ question }) => question.n === attempt.question);
     setScreen("sitting", focus);
     applySplit(splitShare);
-    renderPhases(find("exam-phase-list"));
     showQuestion((saved ?? sectionQuestions[0]).question.n, { reveal: Boolean(saved) });
     refreshAudioBanner();
   }
 
-  function updateCandidate(value) {
-    settings.candidate = value.trim().slice(0, 40);
-    saveSettings();
+  // The details on the answer sheet belong to this test; the name goes on the booklet's cover too.
+  function updateSheet(values) {
+    if (!attempt) return;
+    attempt.sheet = values;
     const line = find("exam-cover-page").querySelector(".hsk-cover-candidate dd");
-    if (line) line.textContent = settings.candidate || "　";
+    if (line) line.textContent = values.name || "　";
+  }
+
+  // What the sheet starts with: the profile's name, and with auto-fill on everything else entered once in
+  // Settings, the ticket's numbers included. Off, the rest is left for you to fill in, as in the exam room.
+  function startingSheet(ticket, level) {
+    const own = HSKTest.profileName();
+    if (!settings.autofill) return { ...HSKTest.cleanSheet({}), name: own };
+    const saved = HSKTest.cleanSheet(settings.sheet);
+    const pad = (value, length) => /^\d+$/.test(value) ? value.padStart(length, "0") : value;
+    return {
+      ...saved,
+      name: saved.name || own,
+      age: pad(saved.age, 2),
+      nationality: pad(saved.nationality, 3),
+      roll: ticket.roll,
+      centre: ticket.centre,
+      // Auto-fill keeps the time in months; each level's sheet has its own spans for it.
+      study: HSKTest.studyBubble(level, saved.months),
+    };
+  }
+
+  function paintAutofillNote(target, { prepare = false } = {}) {
+    if (settings.autofill) {
+      target.textContent = prepare
+        ? "Filled in from your auto-fill details in Settings › Mock tests. A change here is for this test only."
+        : "Your details go on the answer sheet for you: auto-fill is on in Settings › Mock tests.";
+      return;
+    }
+    target.replaceChildren(prepare
+      ? "Filling these in before every test? Turn on auto-fill in Settings › Mock tests and enter them once; they’re filled in for you from then on."
+      : "You’ll fill in your details at the top of the answer sheet, as in the exam room. To skip that, ");
+    if (!prepare) {
+      const link = element("button", "exam-link", "turn on auto-fill");
+      link.value = "settings";
+      target.append(link, " in Settings › Mock tests and enter them once.");
+    }
   }
 
   function beginPrepare(paper) {
@@ -790,20 +831,24 @@
       startedAt: null,
       audioTime: 0,
       answers: {},
-      flags: [],
     };
     markActive();
     showNotice("");
     resetAudio();
     loadListening();
-    renderCoverPage(find("exam-cover-page"), { paper: paper.exam, notes: coverNotes(paper.exam, format), candidate: settings.candidate });
-    find("exam-candidate").value = settings.candidate;
+    const ticket = HSKTest.ticket();
+    attempt.sheet = startingSheet(ticket, paper.exam.level);
+    renderCoverPage(find("exam-cover-page"), { paper: paper.exam, notes: coverNotes(paper.exam, format), candidate: attempt.sheet.name });
+    HSKTest.renderSheetHead(find("exam-sheet-head"), { level: paper.exam.level, values: attempt.sheet, onChange: updateSheet });
+    find("exam-ticket-roll").textContent = ticket.roll;
+    find("exam-ticket-centre").textContent = ticket.centre;
+    paintAutofillNote(find("exam-autofill-note"), { prepare: true });
     find("exam-prepare-id").textContent = "HSK " + paper.exam.level + " · " + id;
     find("exam-rule-transfer").textContent = "When the recording ends you have " + format.transfer
       + " minutes to finish marking your listening answers.";
     find("exam-prepare-status").textContent = "";
-    renderPhases(find("exam-prepare-phases"));
     setScreen("prepare");
+    find("exam-sheet-head").scrollTop = 0;
     find("exam-cover-page").scrollTop = 0;
     startClock();
   }
@@ -828,7 +873,7 @@
     clearActive();
     if (dialog.open) dialog.close();
     setScreen("library");
-    showHome(homeView);
+    showHome();
     showNotice("The " + id + " test was cancelled. Nothing was saved.");
   }
 
@@ -928,7 +973,6 @@
       parts: score.parts,
       correct: score.correct,
       total: score.total,
-      flags: new Set(finished.flags),
       scaled: scaledScore(level, score.sections),
       saved: "saving",
       entryId: "",
@@ -948,7 +992,6 @@
         duration,
         completedAt,
         responses,
-        flags: [...current.flags].sort((a, b) => a - b),
         missed: missedQuestions(paper.exam, score),
       });
       current.saved = "saved";
@@ -1067,7 +1110,6 @@
   };
   const reviewFilters = {
     attention: (status) => status !== "correct",
-    flagged: (status, flagged) => flagged,
     all: () => true,
     correct: (status) => status === "correct",
   };
@@ -1228,7 +1270,7 @@
     return reason;
   }
 
-  function reviewCard({ section, page, part, question }, item, response = "", flagged = false) {
+  function reviewCard({ section, page, part, question }, item, response = "") {
     const status = reviewStatus[item.status] ?? reviewStatus.unkeyed;
     const task = part?.task;
     const card = element("article", "review-card");
@@ -1242,7 +1284,6 @@
     icon.setAttribute("aria-hidden", "true");
     badge.append(icon, status.label);
     head.append(element("h5", "", "Question " + question.n), badge);
-    if (flagged) head.append(element("span", "review-flag", "Flagged"));
     head.append(element("p", "review-where", section.title + " · Part " + (part?.part ?? "") + " · Booklet page " + page.printed));
     card.append(head);
 
@@ -1367,7 +1408,7 @@
 
   function renderReview() {
     const list = find("exam-review-list");
-    const { paper, responses, score, flags } = result;
+    const { paper, responses, score } = result;
     if (!score) {
       list.replaceChildren(element("p", "exam-status",
         "This test was saved before answers were kept, so only the part scores are available. Tests you take from now on keep every answer for review."));
@@ -1399,7 +1440,7 @@
         for (let number = part.first; number <= part.last; number++) {
           const item = score.items[number];
           const place = places.get(number);
-          if (item && place && filter(item.status, flags.has(number))) entries.push({ number, item, place });
+          if (item && place && filter(item.status)) entries.push({ number, item, place });
         }
         if (!entries.length) continue;
         const group = element("section", "review-part");
@@ -1412,7 +1453,7 @@
             const numbers = new Set(entries.filter((entry) => entry.place.question.block === shared).map((entry) => entry.number));
             group.append(renderPassage(shared, numbers));
           }
-          group.append(reviewCard(place, item, responses[number], flags.has(number)));
+          group.append(reviewCard(place, item, responses[number]));
         }
         block.append(group);
         shown++;
@@ -1420,7 +1461,7 @@
       if (shown) sections.push(block);
     }
     const empty = filterName === "attention" ? "Nothing to review: every question with an answer key is correct."
-      : filterName === "flagged" ? "You didn’t flag any questions in this test." : "No questions in this view.";
+      : "No questions in this view.";
     list.replaceChildren(...(sections.length ? sections : [element("p", "exam-status", empty)]));
   }
 
@@ -1428,7 +1469,7 @@
 
   function applyRoute(route) {
     const review = route.startsWith(reviewPrefix) ? route.slice(reviewPrefix.length) : "";
-    if (route !== papersRoute && route !== logbookRoute && !review) return;
+    if (route !== papersRoute && !review) return;
     if (!catalog) loadCatalog();
     checkGuide();
     if (attempt) return;
@@ -1438,7 +1479,7 @@
     }
     reviewRequest++;
     if (screen !== "library") setScreen("library", false);
-    showHome(route === logbookRoute ? "logbook" : "papers");
+    showHome();
   }
 
   // Buttons that lead to a route also work when the address already shows it.
@@ -1461,8 +1502,8 @@
     const stored = HSKTest.logbook?.entries().find((entry) => entry.id === entryId)?.mockResult;
     if (!stored) {
       if (screen !== "library") setScreen("library", false);
-      showHome("logbook");
-      history.replaceState(history.state, "", "#" + logbookRoute);
+      showHome();
+      history.replaceState(history.state, "", "#" + papersRoute);
       showNotice("That test is no longer in your logbook.");
       return;
     }
@@ -1485,7 +1526,6 @@
         total: stored.total,
         score,
         responses: responses ?? {},
-        flags: new Set(stored.flags ?? []),
         scaled: scaledScore(Number(stored.level), stored.sections),
         saved: "stored",
       };
@@ -1493,8 +1533,8 @@
     } catch {
       if (request !== reviewRequest) return;
       if (screen !== "library") setScreen("library", false);
-      showHome("logbook");
-      history.replaceState(history.state, "", "#" + logbookRoute);
+      showHome();
+      history.replaceState(history.state, "", "#" + papersRoute);
       showNotice("The " + stored.paperId + " paper couldn’t be loaded for review. Select Review answers to try again.");
     }
   }
@@ -1526,21 +1566,34 @@
     settings.level = selectedLevel;
     saveSettings();
     refreshHome();
+    // On a desktop the level's progress and papers scroll under a picker that stays put (test.css):
+    // another level starts from its top, not wherever the last one was left.
+    find("exam-papers-view").scrollTop = 0;
   });
   find("exam-paper-list").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-paper]");
     if (button) openStartDialog(catalog?.find((record) => record.id === button.dataset.paper));
   });
+  // A level's row in the logbook's All levels table shows that level in depth.
+  const pickLogbookLevel = (event) => {
+    const row = event.target.closest("tr[data-level]");
+    if (!row || (event.type === "keydown" && event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    logbookLevel = Number(row.dataset.level);
+    renderLogbookView();
+    find("exam-analytics").querySelector(`tr[data-level="${logbookLevel}"]`)?.focus({ preventScroll: true });
+  };
+  find("exam-analytics").addEventListener("click", pickLogbookLevel);
+  find("exam-analytics").addEventListener("keydown", pickLogbookLevel);
   find("exam-reload").addEventListener("click", loadCatalog);
   find("exam-notice-close").addEventListener("click", () => showNotice(""));
-  find("exam-candidate").addEventListener("input", (event) => updateCandidate(event.target.value));
   find("exam-begin").addEventListener("click", startListening);
   find("exam-prepare-cancel").addEventListener("click", requestCancel);
   find("exam-cancel").addEventListener("click", requestCancel);
   find("exam-back").addEventListener("click", () => goTo(papersRoute));
   find("exam-view-logbook").addEventListener("click", (event) => {
     event.preventDefault();
-    goTo(logbookRoute);
+    HSKTest.navigate("you");
   });
   find("exam-part-table").addEventListener("click", (event) => {
     const chip = event.target.closest(".review-chip");
@@ -1562,18 +1615,28 @@
     splitter.addEventListener(type, () => {
       if (splitter.dataset.dragging !== "true") return;
       delete splitter.dataset.dragging;
-      applySplit(splitShare, true);
+      applySplit(shownShare, true);
     });
   }
-  splitter.addEventListener("dblclick", () => applySplit(defaultSplit, true));
+  // A double click or Enter gives the split back to the papers.
+  splitter.addEventListener("dblclick", () => applySplit(null, true));
   splitter.addEventListener("keydown", (event) => {
     const { min, max } = splitRange();
-    const next = { ArrowLeft: splitShare - 0.02, ArrowRight: splitShare + 0.02, Home: min, End: max, Enter: defaultSplit }[event.key];
+    const next = { ArrowLeft: shownShare - 0.02, ArrowRight: shownShare + 0.02, Home: min, End: max, Enter: null }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     applySplit(next, true);
   });
-  window.addEventListener("resize", () => applySplit(splitShare));
+  // The stage changes size with the window and as the header's status line comes and goes; the
+  // split follows. Its own changes move the panes inside it, not the stage, so this cannot loop.
+  let stageSize = "";
+  new ResizeObserver(() => {
+    const box = stage.getBoundingClientRect();
+    const size = Math.round(box.width) + "x" + Math.round(box.height);
+    if (!box.width || size === stageSize) return;
+    stageSize = size;
+    applySplit(splitShare);
+  }).observe(stage);
 
   // While a test is running the paper can't be copied, selected, dragged out or translated: as in the
   // exam room, only your own answers go on the sheet.
@@ -1604,28 +1667,16 @@
     setPaperView("sheet");
     if (pendingSheetQuestion !== undefined) revealAnswer(pendingSheetQuestion);
   });
-  find("exam-flag").addEventListener("click", () => {
-    const number = attempt.question;
-    attempt.flags = attempt.flags.includes(number) ? attempt.flags.filter((flag) => flag !== number) : [...attempt.flags, number];
-    refreshPaperState();
-  });
-  find("exam-unanswered").addEventListener("click", () => {
-    const next = nextUnanswered();
-    if (next) showQuestion(next.question.n, { reveal: true });
-  });
   find("exam-finish").addEventListener("click", async () => {
     const stage = attempt?.phase;
     if (!stage) return;
     const last = phasePlan().at(-1) === stage;
     const label = find("exam-finish").textContent;
-    let message = last ? "The test ends and your score report opens. It is saved to your logbook."
+    // No count of the blanks left: as in the exam room, nobody checks the sheet for you.
+    const message = last ? "The test ends and your score report opens. It is saved to your logbook."
       : stage === "summary-read" ? "The source article will be collected."
       : stage === "listening" ? "The recording will stop. You can still mark listening answers during answer transfer."
       : "This section will close. You can’t return to it.";
-    if (stage !== "listening" && canAnswer()) {
-      const unanswered = sectionQuestions.length - responseCount();
-      if (unanswered) message = unanswered + (unanswered === 1 ? " question is unanswered. " : " questions are unanswered. ") + message;
-    }
     if (await confirmAction(label + "?", message, label, "Keep working") && attempt?.phase === stage && screen === "sitting") {
       nextPhase();
       tick();
@@ -1638,7 +1689,7 @@
   });
 
   audio.addEventListener("playing", () => {
-    audioMessage = "Listening audio is playing.";
+    audioMessage = playingMessage;
     refreshAudioBanner();
   });
   audio.addEventListener("waiting", () => {

@@ -21,13 +21,13 @@
 /* ---------- inside the tab and its dialogs ----------
    The app's base rules suit its own controls (styles.css); in here the
    logbook's apply, as they did there. */
-#v-test, #entry-dialog, .exam-dialog { font: 14px/1.5 var(--font-text); }
-:where(#v-test, #entry-dialog, .exam-dialog) [hidden] { display: none !important; }
-:where(#v-test, #entry-dialog, .exam-dialog) :is(h1, h2, h3, p) { margin: 0; text-wrap: wrap; }
-:where(#v-test, #entry-dialog, .exam-dialog) a { color: inherit; }
-:where(#v-test, #entry-dialog, .exam-dialog) :where(input, select, textarea) { font: inherit; color: inherit; }
-:where(#v-test, #entry-dialog, .exam-dialog) button { text-align: center; }
-:where(#v-test, #entry-dialog, .exam-dialog) :focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 0; }
+#v-test, #you-tests, #entry-dialog, .exam-dialog { font: 14px/1.5 var(--font-text); }
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) [hidden] { display: none !important; }
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) :is(h1, h2, h3, p) { margin: 0; text-wrap: wrap; }
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) a { color: inherit; }
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) :where(input, select, textarea) { font: inherit; color: inherit; }
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) button { text-align: center; }
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) :focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 0; }
 #v-test h1:focus { outline: none; }
 
 .svg-symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
@@ -68,7 +68,7 @@
 .logbook-empty h3 { font: 600 20px/1.25 var(--font-head); }
 .logbook-empty p { margin-top: 6px; color: var(--text-muted); }
 
-:where(#v-test, #entry-dialog, .exam-dialog) :is(.btn, .btn-secondary, .btn-quiet) {
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) :is(.btn, .btn-secondary, .btn-quiet) {
   min-height: 40px;
   padding: 9px 14px;
   border: 1px solid transparent;
@@ -80,9 +80,9 @@
   text-align: center;
   transition: background-color .16s var(--ease), border-color .16s var(--ease);
 }
-:where(#v-test, #entry-dialog, .exam-dialog) .btn { background: var(--acc); color: var(--on-acc); }
-:where(#v-test, #entry-dialog, .exam-dialog) .btn:hover { box-shadow: none; }
-:where(#v-test, #entry-dialog, .exam-dialog) .btn:active:not(:disabled) { transform: none; }
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) .btn { background: var(--acc); color: var(--on-acc); }
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) .btn:hover { box-shadow: none; }
+:where(#v-test, #you-tests, #entry-dialog, .exam-dialog) .btn:active:not(:disabled) { transform: none; }
 .btn-secondary { border-color: var(--line); background: var(--surface-2); }
 .btn-quiet { background: transparent; color: var(--text-muted); }
 
@@ -137,9 +137,9 @@ dialog:where(#entry-dialog, .exam-dialog) {
 #entry-status:empty { height: 0; margin-top: -14px; }
 
 @media (hover: hover) {
-  :where(#v-test, #entry-dialog, .exam-dialog) .btn-quiet:hover { background: var(--surface-2); color: var(--ink); }
-  :where(#v-test, #entry-dialog, .exam-dialog) .btn-secondary:hover { background: var(--surface-2); border-color: var(--line-hot); }
-  :where(#v-test, #entry-dialog, .exam-dialog) .btn:hover { background: var(--acc-hi); }
+  :where(#v-test, #you-tests, #entry-dialog, .exam-dialog) .btn-quiet:hover { background: var(--surface-2); color: var(--ink); }
+  :where(#v-test, #you-tests, #entry-dialog, .exam-dialog) .btn-secondary:hover { background: var(--surface-2); border-color: var(--line-hot); }
+  :where(#v-test, #you-tests, #entry-dialog, .exam-dialog) .btn:hover { background: var(--acc-hi); }
 }
 @media (max-width: 600px) {
   .workspace { padding-top: 10px; }
@@ -157,7 +157,6 @@ dialog:where(#entry-dialog, .exam-dialog) {
 :root {
   --exam-cjk: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif;
   --exam-control-radius: 8px;
-  --exam-flag-color: var(--h5);
   --exam-accent-text: color-mix(in srgb, var(--acc) 78%, var(--ink));
   --chart-series: var(--acc);
   --status-good: #B8BB26;
@@ -242,26 +241,6 @@ body.exam-focus .app-header { display: none; }
   text-underline-offset: .22em;
 }
 .exam-guide:hover { color: var(--ink); }
-.exam-subnav {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.exam-subnav a {
-  display: inline-flex;
-  min-height: 42px;
-  align-items: center;
-  gap: 7px;
-  margin-bottom: -1px;
-  padding: 6px 14px 8px;
-  border-bottom: 2px solid transparent;
-  color: var(--text-muted);
-  font-weight: 650;
-  text-decoration: none;
-}
-.exam-subnav a[aria-current="page"] { border-bottom-color: var(--acc); color: var(--ink); }
-.exam-subnav .icon { width: 17px; height: 17px; }
 .exam-notice {
   display: flex;
   flex-wrap: wrap;
@@ -422,6 +401,8 @@ body.exam-focus .app-header { display: none; }
 :is(.analytics-level-table, .analytics-parts) tbody th { font-weight: 600; }
 :is(.analytics-level-table, .analytics-parts) tbody tr:last-child > * { border-bottom: 0; }
 .analytics-level-table tr[aria-current="true"] > * { background: var(--acc-wash); }
+.analytics-level-table tr[data-level] { cursor: pointer; }
+@media (hover: hover) { .analytics-level-table tr[data-level]:not([aria-current="true"]):hover > * { background: var(--surface-2); } }
 .analytics-parts tbody th { min-width: 170px; white-space: normal; }
 .analytics-parts .analytics-group th {
   padding-top: 12px;
@@ -547,11 +528,14 @@ body.exam-focus .app-header { display: none; }
 .exam-start-facts div:first-child dt { color: var(--ink); }
 .exam-start-facts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; text-align: end; }
 .exam-start-dialog .exam-start-history { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; color: var(--ink); }
-.exam-start-dialog .exam-start-rules { margin: 0 0 14px; }
+.exam-start-dialog .exam-start-rules { margin: 0 0 8px; }
+.exam-start-dialog .exam-start-autofill { margin: 0 0 14px; padding: 8px 10px; border-radius: 8px; background: var(--acc-wash); color: var(--ink); font-size: 13.5px; }
+.exam-link { display: inline; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--exam-accent-text); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.exam-link:hover { color: var(--ink); }
 .exam-start-dialog .exam-status { margin: -6px 0 12px; }
 .exam-start-dialog .exam-status:empty { display: none; }
 
-/* Five minutes for candidate details, with the booklet cover. */
+/* Five minutes for candidate details: the top of the answer sheet to fill in, with the booklet cover under it. */
 .exam-prepare-grid {
   display: grid;
   grid-template-columns: clamp(280px, 32%, 380px) minmax(0, 1fr);
@@ -569,20 +553,55 @@ body.exam-focus .app-header { display: none; }
 .exam-prepare-panel h2 { font: 600 22px/1.25 var(--font-head); }
 .exam-prepare-panel h3 { margin-top: 4px; font-size: 14px; font-weight: 650; }
 .exam-prepare-panel > p { color: var(--text-muted); }
-.exam-field { margin-top: 2px; font-weight: 650; }
-.exam-field small { color: var(--text-muted); font-size: 12px; font-weight: 400; }
-#exam-candidate {
-  width: 100%;
-  min-height: 42px;
-  margin-top: -4px;
-  padding: 8px 10px;
-  border: 1px solid var(--line-hot);
-  border-radius: 8px;
-  background: var(--void);
-}
+/* The admission ticket: the two numbers to copy onto the sheet. */
+.exam-ticket { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--line-hot); border-radius: 8px; background: var(--void); }
+.exam-ticket h3 { margin: 0; font-size: 13px; }
+.exam-ticket dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.exam-ticket dt { color: var(--text-muted); font-size: 12px; }
+.exam-ticket dd { margin: 0; color: var(--ink); font: 700 22px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: .12em; }
+.exam-autofill-note { margin: 0; color: var(--text-muted); font-size: 13px; }
+.exam-prepare-side, .exam-prepare-papers { display: grid; min-width: 0; align-content: start; gap: 12px; }
+.exam-prepare-go h3 { margin-top: 0; }
 .exam-rules { display: grid; gap: 5px; margin: 0; padding-inline-start: 18px; color: var(--text-muted); }
 .exam-prepare-panel .exam-button { margin-top: 4px; }
 .exam-cover-pane .exam-paper-scroll { overflow: visible; }
+
+/* Before the test on a desktop: the whole screen at once, as the test itself is. What to do runs
+   down the side, the start at its foot level with the papers'; the answer sheet to fill in and the
+   booklet's cover stand side by side in panes like the test's, each scrolling inside itself if it
+   must — where they were one long page, the sheet's top in a band of empty desk and the cover
+   below the fold. The cover's pane is sized to show it whole on a usual screen (it is 1.36 times
+   as tall as it is wide). */
+@media (min-width: 1200px) and (min-height: 600px) {
+  .exam-focus[data-exam-screen="prepare"] .mock-exam { height: 100%; min-height: 0; }
+  .exam-prepare { display: flex; height: 100%; min-height: 0; flex-direction: column; }
+  .exam-prepare > .exam-exam-header { flex: none; }
+  .exam-prepare-grid {
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: clamp(290px, 21%, 380px) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .exam-prepare-side { display: flex; min-height: 0; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+  .exam-prepare-side > .exam-prepare-panel { flex: none; }
+  .exam-prepare-side > .exam-prepare-go { display: flex; flex: 1 0 auto; flex-direction: column; }
+  .exam-prepare-go > .exam-button { margin-top: auto; }
+  .exam-prepare-papers {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
+  }
+  .exam-prepare-papers .exam-paper-scroll { overflow: auto; overscroll-behavior: contain; }
+  /* The sheet's details in the middle of their pane; the cover from its top. */
+  #exam-sheet-head { display: flex; flex-direction: column; }
+  #exam-sheet-head > .hsk-sheet { margin-block: auto; }
+}
+/* Before the test the clock stands beside the way out, as in the test, not alone at the left of an
+   empty middle. (A phone's header places both itself.) */
+@media (min-width: 851px) {
+  .exam-prepare .exam-timing { grid-column: 3; }
+}
 
 .exam-result-actions, .exam-dialog .dialog-actions {
   display: flex;
@@ -590,6 +609,8 @@ body.exam-focus .app-header { display: none; }
   align-items: center;
   gap: 8px;
 }
+/* The test's header, one short row: the section and the paper, what the section asks (and the
+   recording's state and volume), the clock, and the way on and out. */
 .exam-exam-header {
   position: sticky;
   z-index: 3;
@@ -597,80 +618,70 @@ body.exam-focus .app-header { display: none; }
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 10px clamp(12px, 2.5vw, 28px);
-  margin-bottom: 14px;
-  padding: 11px 14px 11px 18px;
+  gap: 6px clamp(10px, 2vw, 22px);
+  margin-bottom: 8px;
+  padding: 5px 8px 5px 14px;
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--surface);
   box-shadow: 0 6px 10px rgb(0 0 0 / .07);
 }
 .exam-header-actions { display: flex; align-items: center; gap: 8px; }
-.exam-header-actions .exam-button { min-height: 40px; white-space: nowrap; }
-.exam-header-identity h1 { font: 600 clamp(19px, 2.4vw, 24px)/1.15 var(--font-head); }
-.exam-header-identity p { margin-top: 3px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.exam-phase-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 3px 5px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.exam-phase-list li {
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  color: var(--text-muted);
-  font-size: .875rem;
-  white-space: nowrap;
-}
-.exam-phase-list li[data-state="current"] {
-  border-color: var(--acc-dim);
-  background: var(--acc-wash);
-  color: var(--exam-accent-text);
-  font-weight: 700;
-}
-.exam-phase-list li[data-state="done"]::before { content: "✓ "; }
+.exam-header-actions .exam-button { min-height: 36px; white-space: nowrap; }
+.exam-exam-header .exam-cancel { min-height: 36px; }
+.exam-header-identity { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.exam-header-identity h1 { font: 600 clamp(18px, 2vw, 21px)/1.2 var(--font-head); white-space: nowrap; }
+.exam-header-identity p { color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .exam-timing {
-  display: grid;
-  min-width: 108px;
-  justify-items: center;
-  padding-inline: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding-inline: 12px;
   border-inline: 1px solid var(--line);
   color: var(--text-muted);
+  font-size: 13px;
   white-space: nowrap;
 }
 .exam-clock {
   color: var(--ink);
-  font: 700 24px/1.2 var(--font-ui);
+  font: 700 21px/1.2 var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 .exam-clock[data-urgent="true"] { color: var(--exam-accent-text); }
-.exam-banner {
+/* The middle of the header: what the section asks, from the left, and the recording's state and its
+   volume at the right, beside its clock (not alone in the middle of the window). */
+.exam-header-status {
   display: flex;
-  min-height: 51px;
-  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
-  gap: 7px 11px;
-  margin-bottom: 14px;
-  padding: 8px 13px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--surface);
+  justify-content: flex-end;
+  gap: 6px 10px;
+  color: var(--text-muted);
+  font-size: 13px;
 }
-.exam-banner > .icon { color: var(--exam-accent-text); }
-.exam-banner p { flex: 1 1 175px; }
+.exam-header-status p { min-width: 0; margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+/* While the recording simply plays, its line is for screen readers only. */
+.exam-header-status p[data-quiet="true"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.exam-header-status .exam-quiet { min-height: 32px; padding-block: 3px; white-space: nowrap; }
 .exam-volume {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   color: var(--text-muted);
   font-weight: 550;
 }
-.exam-volume input { width: 86px; margin: 0; accent-color: var(--acc); }
-.exam-banner .exam-quiet { min-height: 34px; }
+.exam-volume .icon { flex: none; width: 17px; height: 17px; color: var(--exam-accent-text); }
+.exam-volume input { width: 96px; margin: 0; accent-color: var(--acc); }
+/* The focus ring hugs the slider's track rather than boxing it. */
+.exam-volume input:focus-visible { outline-offset: 3px; border-radius: 999px; }
 
 
 .exam-focus[data-exam-screen="sitting"] .mock-exam,
@@ -726,21 +737,21 @@ body.exam-focus .app-header { display: none; }
 }
 .exam-pane-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px 12px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--line);
 }
-.exam-pane-title { min-width: 0; flex: 1; }
+/* A narrow pane puts its page controls on a line of their own rather than squeezing the title. */
+.exam-pane-title { min-width: 0; flex: 1 1 9.5em; }
 .exam-pane-heading h2 { font: 600 18px/1.2 var(--font-head); }
 .exam-pane-heading p { margin-top: 2px; color: var(--text-muted); font-size: 13px; }
 .exam-pane-heading button { min-height: 36px; white-space: nowrap; }
 .exam-pager { display: flex; flex: none; align-items: center; gap: 4px; }
 .exam-pager output { min-width: 86px; color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; }
 .exam-icon-button { width: 36px; padding: 0; }
-.exam-flag[aria-pressed="true"] { border-color: var(--exam-flag-color); }
-.exam-flag[aria-pressed="true"] .icon { color: var(--exam-flag-color); fill: currentColor; }
 .exam-paper-scroll {
   min-height: 0;
   flex: 1;
@@ -753,15 +764,23 @@ body.exam-focus .app-header { display: none; }
 }
 .exam-paper-scroll:focus-visible { outline-offset: -2px; }
 
-/* Pan and zoom viewport (paper-viewer.mjs): the surface is scaled, the sizer gives it room to scroll. */
+/* Pan and zoom viewport (paper-viewer.js): the surface is scaled, the sizer gives it room to scroll.
+   A page smaller than the pane (zoomed out) sits in its middle, both ways. Auto margins in a flex
+   box centre it and, unlike justify-content / align-items: center, fall to nothing when the page is
+   the larger, so a page bigger than the pane still scrolls from its top-left corner rather than
+   spilling out of reach above and to the left. */
 .paper-viewport {
   position: relative;
+  display: flex;
   cursor: grab;
   touch-action: none;
   scrollbar-gutter: stable;
 }
+.paper-viewport[hidden] { display: none; }
+/* the whole page in view: nothing to drag, so no hand */
+.paper-viewport.is-whole { cursor: default; }
 .paper-viewport.is-panning, .paper-viewport.is-panning * { cursor: grabbing !important; }
-.paper-sizer { position: relative; margin-inline: auto; }
+.paper-sizer { position: relative; flex: none; margin: auto; }
 .paper-surface { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .paper-surface .hsk-booklet { max-width: none; }
 .paper-zoom {
@@ -995,7 +1014,6 @@ mark.exam-passage-gap {
 .review-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .review-card-head h5 { margin: 0; font-size: 15px; font-weight: 700; }
 .review-badge { display: inline-flex; align-items: baseline; gap: 4px; font-weight: 650; }
-.review-flag { padding: 0 7px; border: 1px solid var(--exam-flag-color); border-radius: 999px; font-size: 12px; }
 .review-where { margin-inline-start: auto; color: var(--text-muted); font-size: 12.5px; }
 .review-body { display: grid; gap: 10px; }
 .review-body > img { max-width: min(100%, 260px); max-height: 190px; border-radius: 5px; background: #fff; object-fit: contain; }
@@ -1067,8 +1085,26 @@ mark.exam-passage-gap {
     margin-bottom: 14px;
     border-bottom: 1px solid var(--line);
   }
-  .exam-toolbar > .exam-subnav { align-self: stretch; margin-bottom: 0; border-bottom: 0; }
   .exam-toolbar > .exam-level-bar { flex: 0 1 600px; margin-block: 4px; padding: 0; border: 0; background: none; }
+}
+
+/* The papers page on a desktop: its title and the level picker stay where they are, and only what
+   is under them — the level's progress and its papers — scrolls, in a box of its own (reaching 3px
+   into the page's margin either side so the cards' shadows are not cut off). */
+@media (min-width: 1000px) and (min-height: 600px) {
+  #v-test[data-exam-screen="library"] .mock-exam { display: flex; height: 100%; min-height: 0; flex-direction: column; padding-bottom: 0; }
+  .exam-library { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+  .exam-library > * { flex: none; }
+  .exam-library > #exam-papers-view {
+    min-height: 0;
+    flex: 1 1 auto;
+    margin-inline: -3px;
+    padding: 0 3px 28px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-hot) transparent;
+  }
 }
 
 @media (min-width: 1200px) {
@@ -1158,7 +1194,6 @@ mark.exam-passage-gap {
 @media (hover: hover) {
   .exam-button:not(:disabled):hover { background: var(--acc-hi); }
   :is(.exam-quiet, .exam-levels button, .exam-paper-tile):not(:disabled):hover { border-color: var(--acc); }
-  .exam-subnav a:not([aria-current="page"]):hover { color: var(--ink); }
   .paper-zoom button:not(:disabled):hover { border-color: var(--acc); }
 }
 
@@ -1168,34 +1203,32 @@ mark.exam-passage-gap {
 }
 
 @media (max-width: 850px) {
+  /* One row: the section, the clock, the way on and out. What the section asks gets a line under
+     it only when there is something to say. */
   .exam-exam-header {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: "identity timing finish" "phases phases cancel";
-    gap: 6px;
-    margin-bottom: 7px;
-    padding: 7px 8px;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "identity timing finish cancel" "status status status status";
+    gap: 0 6px;
+    margin-bottom: 6px;
+    padding: 5px 6px 5px 9px;
   }
-  .exam-header-identity { grid-area: identity; min-width: 0; }
-  .exam-timing { grid-area: timing; }
+  .exam-header-identity { grid-area: identity; display: grid; gap: 0; }
+  .exam-header-identity h1 { overflow: hidden; font-size: 16px; text-overflow: ellipsis; }
+  .exam-header-identity p { overflow: hidden; font-size: 11px; text-overflow: ellipsis; }
+  .exam-timing { grid-area: timing; display: grid; justify-items: center; gap: 0; padding-inline: 7px; font-size: 10.5px; }
+  .exam-clock { font-size: 18px; line-height: 1.1; }
   .exam-header-actions { display: contents; }
-  .exam-header-actions .exam-button { grid-area: finish; min-height: 38px; padding-inline: 10px; }
-  .exam-header-actions .exam-cancel { grid-area: cancel; }
-  .exam-phase-list {
-    grid-area: phases;
-    flex-wrap: nowrap;
+  .exam-header-actions .exam-button { grid-area: finish; min-height: 34px; padding-inline: 9px; font-size: 13px; }
+  .exam-exam-header .exam-cancel { grid-area: cancel; min-height: 34px; padding: 3px 7px; font-size: 12.5px; }
+  .exam-header-status {
+    grid-area: status;
     justify-content: flex-start;
-    overflow-x: auto;
-    gap: 3px;
-    padding-top: 3px;
+    margin-top: 5px;
+    padding-top: 5px;
     border-top: 1px solid var(--line);
-    scrollbar-width: thin;
+    font-size: 12px;
   }
-  .exam-phase-list li { padding: 3px 5px; }
-  .exam-timing { min-width: 0; padding-inline: 7px; }
-  .exam-clock { font-size: 20px; }
-  #exam-timer-label { font-size: 12px; }
-  .exam-cancel { min-height: 32px; padding: 3px 7px; font-size: 13px; }
-  .exam-banner { min-height: 0; margin-bottom: 7px; padding: 5px 8px; }
+  .exam-header-status:not(:has(> p:not([data-quiet="true"]), > .exam-quiet:not([hidden]), > .exam-volume:not([hidden]))) { display: none; }
   .exam-paper-tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1214,9 +1247,15 @@ mark.exam-passage-gap {
   .exam-stage-grid[data-view="sheet"] .exam-booklet-pane { display: none; }
   .paper-zoom { inset-inline-end: 12px; bottom: 12px; }
   .exam-pager output { min-width: 0; }
-  /* The tabs above already name the pane. */
-  .exam-pane-title h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* In the test the tabs above already name the pane. (Before it, with no tabs, its titles show.) */
+  .exam-sitting .exam-pane-title h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .progress-focus, .exam-prepare-grid, .exam-report { grid-template-columns: minmax(0, 1fr); }
+  /* One column, in the order it is done: the ticket, the sheet, the rules and the start, the cover. */
+  .exam-prepare-side, .exam-prepare-papers { display: contents; }
+  .exam-prepare-panel:not(.exam-prepare-go) { order: 1; }
+  .exam-sheet-head-pane { order: 2; }
+  .exam-prepare-go { order: 3; }
+  .exam-prepare-papers > .exam-cover-pane:not(.exam-sheet-head-pane) { order: 4; }
 }
 
 @media (max-width: 480px) {
@@ -1226,7 +1265,6 @@ mark.exam-passage-gap {
   .exam-levels { gap: 2px; }
   .exam-levels button { min-height: 39px; font-size: 12px; }
   .exam-catalog, .exam-prepare-panel { padding: 12px; }
-  .exam-subnav a { padding-inline: 10px; }
   .exam-paper-group { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .exam-paper-year { padding-top: 0; }
   .exam-paper-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1241,6 +1279,21 @@ mark.exam-passage-gap {
   .exam-report-value strong { font-size: 48px; }
 }
 
+/* A phone or a tablet sets the recording's volume with its own buttons. */
+@media (max-width: 850px) and (pointer: coarse) {
+  .exam-volume { display: none !important; }
+  .exam-header-status:not(:has(> p:not([data-quiet="true"]), > .exam-quiet:not([hidden]))) { display: none; }
+}
+
+/* A phone's header keeps the section's name whole: the clock goes without its label (the name says
+   which clock it is) and Cancel without "test". */
+@media (max-width: 480px) {
+  .exam-sitting .exam-timing > span, .exam-sitting .exam-wide { display: none; }
+  .exam-sitting .exam-timing { padding-inline: 6px; }
+  .exam-header-identity[data-long="true"] h1 { font-size: 15px; line-height: 1.08; white-space: normal; }
+  .exam-header-identity[data-long="true"] p { display: none; }
+}
+
 @media (max-width: 420px) {
   .review-where { width: 100%; margin-inline-start: 0; }
   .review-compare { grid-template-columns: minmax(0, 1fr); gap: 2px; }
@@ -1248,10 +1301,8 @@ mark.exam-passage-gap {
   .review-options-pictures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .exam-pane-heading { flex-wrap: wrap; padding-inline: 7px; }
   .exam-paper-scroll { padding: 7px; }
-  .exam-banner { gap: 4px 7px; }
-  .exam-banner p { flex-basis: 120px; }
   .exam-volume { gap: 4px; font-size: 12px; }
-  .exam-volume input { width: 50px; }
+  .exam-volume input { width: 60px; }
 }
 
 @media (max-height: 520px) {
@@ -1355,7 +1406,7 @@ mark.exam-passage-gap {
   letter-spacing: 0;
 }
 
-/* Question numbers jump between the booklet and the answer sheet. */
+/* Question numbers: printed text, as in the booklet (nothing to select). */
 .hsk-number {
   display: inline-flex;
   min-width: 2.3em;
@@ -1371,9 +1422,6 @@ mark.exam-passage-gap {
   font: 400 1em/1.2 "Times New Roman", serif;
   font-variant-numeric: tabular-nums;
 }
-button.hsk-number { cursor: pointer; }
-button.hsk-number[aria-current="true"] { border-color: #c7a497; background: var(--active-wash); color: var(--active); font-weight: 700; }
-button.hsk-number:focus-visible { outline: 2px solid var(--active); outline-offset: 1px; }
 .hsk-gap { min-width: 0; padding-inline: .1em; justify-content: center; font-weight: 700; }
 
 /* Answer choices */
@@ -1518,10 +1566,6 @@ button.hsk-number:focus-visible { outline: 2px solid var(--active); outline-offs
 }
 .hsk-cover-publisher { color: var(--paper-muted); font-size: .86em; letter-spacing: .08em; }
 
-@media (hover: hover) {
-  button.hsk-number:hover { border-color: var(--active); color: var(--active); }
-}
-
 @container hsk-booklet (max-width: 520px) {
   .hsk-booklet-leaf { padding-inline: clamp(10px, 4.5cqw, 20px); line-height: 1.65; }
   .hsk-options-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1531,7 +1575,6 @@ button.hsk-number:focus-visible { outline: 2px solid var(--active); outline-offs
   .hsk-reply-option { grid-column: 1 / -1; padding-inline-start: 2em; }
   .hsk-questions-pictures { grid-template-columns: minmax(0, 1fr); }
   .hsk-passage-figure { float: none; width: min(100%, 220px); margin: 0 auto .6em; }
-  button.hsk-number { min-height: 32px; }
 }
 
 /* ================================================================
@@ -1603,7 +1646,7 @@ button.hsk-number:focus-visible { outline: 2px solid var(--active); outline-offs
   user-select: none;
 }
 
-.hsk-scan-face :is(.hsk-scan-mark, .hsk-scan-number, .hsk-scan-writing, .hsk-scan-order) {
+.hsk-scan-face :is(.hsk-scan-mark, .hsk-scan-writing, .hsk-scan-order) {
   position: absolute;
   display: block;
   min-width: 0;
@@ -1618,12 +1661,12 @@ button.hsk-number:focus-visible { outline: 2px solid var(--active); outline-offs
   line-height: 1;
 }
 
-.hsk-scan-face :is(.hsk-scan-mark, .hsk-scan-number, .hsk-scan-order) {
+.hsk-scan-face :is(.hsk-scan-mark, .hsk-scan-order) {
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.hsk-scan-face :is(.hsk-scan-mark, .hsk-scan-number, .hsk-scan-writing, .hsk-scan-order):focus-visible {
+.hsk-scan-face :is(.hsk-scan-mark, .hsk-scan-writing, .hsk-scan-order):focus-visible {
   z-index: 2;
   outline: 2px solid var(--hsk-scan-focus);
   outline-offset: 1px;
@@ -1638,20 +1681,8 @@ button.hsk-number:focus-visible { outline: 2px solid var(--active); outline-offs
 }
 
 .hsk-scan-face .hsk-scan-mark:not([aria-pressed="true"]):focus-visible,
-.hsk-scan-face :is(.hsk-scan-order, .hsk-scan-number):focus-visible {
+.hsk-scan-face .hsk-scan-order:focus-visible {
   background: rgb(170 33 90 / .15);
-}
-
-.hsk-scan-number[data-flagged="true"]::after {
-  position: absolute;
-  top: 0;
-  inset-inline-end: 0;
-  width: clamp(4px, .75cqw, 8px);
-  aspect-ratio: 1;
-  background: var(--hsk-scan-focus);
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
-  pointer-events: none;
-  content: "";
 }
 
 .hsk-scan-face .hsk-scan-writing {
@@ -1711,7 +1742,7 @@ button.hsk-number:focus-visible { outline: 2px solid var(--active); outline-offs
 
 @media (hover: hover) {
   .hsk-scan-face .hsk-scan-mark:not(:disabled):not([aria-pressed="true"]):hover,
-  .hsk-scan-face :is(.hsk-scan-order, .hsk-scan-number):not(:disabled):hover {
+  .hsk-scan-face .hsk-scan-order:not(:disabled):hover {
     background: rgb(170 33 90 / .18);
   }
 }
@@ -1725,3 +1756,126 @@ button.hsk-number:focus-visible { outline: 2px solid var(--active); outline-offs
     padding-inline: 6px;
   }
 }
+
+/* ================================================================
+   THE TOP OF THE ANSWER SHEET (answer-sheet.js renderSheetHead)
+   ================================================================ */
+/* The candidate's details as the printed sheet sets them, in its magenta: the name, each number a
+   digit to a row (written in the box at the row's head, or marked among the bubbles after it), and
+   the questions answered by a bubble. A mark is the pencil's: a dark bar over the bubble. */
+.hsk-sheet {
+  container: hsk-sheet / inline-size;
+  width: 100%;
+  max-width: 780px;
+  margin-inline: auto;
+}
+.hsk-sheet-leaf {
+  --sheet: #cf2770;
+  --sheet-wash: #fce6ef;
+  --sheet-ink: #161412;
+  --sheet-mark: #24201d;
+  padding: clamp(12px, 3.4cqw, 26px) clamp(9px, 3.2cqw, 26px) clamp(14px, 3.4cqw, 26px);
+  border: 1px solid #d8d2c8;
+  background: #fffffd;
+  box-shadow: 0 1px 2px rgb(12 10 8 / .14), 0 10px 28px rgb(12 10 8 / .2);
+  color: var(--sheet);
+  color-scheme: light;
+  font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  font-size: clamp(12px, 1.95cqw, 15px);
+  line-height: 1.3;
+}
+.hsk-sheet-title { display: grid; justify-items: center; gap: 2px; margin-bottom: clamp(10px, 2.4cqw, 18px); }
+.hsk-sheet-name { margin: 0; padding-inline-start: .4em; font-size: clamp(17px, 3.6cqw, 26px); font-weight: 700; letter-spacing: .4em; }
+.hsk-sheet-level { margin: 0; color: var(--sheet-ink); font-size: clamp(15px, 3cqw, 22px); font-weight: 700; letter-spacing: .08em; }
+.hsk-sheet-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(8px, 1.8cqw, 14px) clamp(10px, 2.6cqw, 22px);
+}
+@container hsk-sheet (max-width: 600px) {
+  .hsk-sheet-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.hsk-sheet-col { display: grid; gap: clamp(8px, 1.8cqw, 14px); }
+.hsk-sheet-box { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); border: 1.5px solid var(--sheet); }
+.hsk-sheet-label {
+  display: grid;
+  place-items: center;
+  padding: 4px 2px;
+  border-inline-end: 1px solid var(--sheet);
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-align: center;
+}
+.hsk-sheet-namebox { min-height: 4.6em; }
+.hsk-sheet-write {
+  width: 100%;
+  min-width: 0;
+  padding: 0 .7em;
+  border: 0;
+  background: transparent;
+  color: var(--sheet-ink);
+  font: 600 1.3em/1.2 var(--font-ui);
+  outline: none;
+}
+.hsk-sheet-write:focus-visible { box-shadow: inset 0 0 0 2px var(--sheet); }
+.hsk-sheet-rows { display: grid; min-width: 0; }
+.hsk-sheet-row { display: grid; grid-template-columns: 2em minmax(0, 1fr); align-items: stretch; }
+.hsk-sheet-row:nth-child(odd) { background: var(--sheet-wash); }
+.hsk-sheet-cell {
+  width: 2em;
+  min-height: 1.9em;
+  padding: 0;
+  border: 0;
+  border-inline-end: 1px solid var(--sheet);
+  background: #fff;
+  color: var(--sheet-ink);
+  font: 700 1.05em/1 var(--font-ui);
+  text-align: center;
+  caret-color: var(--sheet);
+}
+.hsk-sheet-cell:focus { outline: 2px solid var(--sheet); outline-offset: -2px; }
+.hsk-sheet-bubbles {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px;
+  padding: 1px clamp(3px, 1.1cqw, 9px);
+}
+.hsk-bubble { position: relative; display: inline-flex; align-items: center; gap: .3em; cursor: pointer; }
+.hsk-bubble input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.hsk-bubble > span {
+  display: inline-block;
+  padding: .05em .06em;
+  border-radius: 2px;
+  font-family: "Times New Roman", serif;
+  font-size: .84em;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.hsk-bubble b { color: var(--sheet-ink); font-weight: 500; }
+.hsk-bubble input:checked + span { background: var(--sheet-mark); box-shadow: 0 0 0 1px var(--sheet-mark); color: transparent; }
+.hsk-bubble input:focus-visible + span { outline: 2px solid #1a6fd8; outline-offset: 1px; }
+@media (hover: hover) {
+  .hsk-bubble:hover > span { background: rgb(207 39 112 / .14); }
+  .hsk-bubble:hover > input:checked + span { background: var(--sheet-mark); }
+}
+.hsk-sheet-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px 14px;
+  padding: 5px 10px;
+}
+/* A question asked above its answers: 你是华裔吗？ and 学习汉语的时间. */
+.hsk-sheet-ask { grid-template-columns: minmax(0, 1fr); }
+.hsk-sheet-ask .hsk-sheet-label { border-inline-end: 0; letter-spacing: .1em; }
+.hsk-sheet-study { margin-top: clamp(8px, 1.8cqw, 14px); }
+.hsk-sheet-study .hsk-sheet-options { justify-content: space-between; gap: 6px 12px; padding: 4px clamp(8px, 2cqw, 18px) 8px; }
+@container hsk-sheet (max-width: 600px) {
+  .hsk-sheet-study .hsk-sheet-options { display: grid; grid-template-columns: repeat(2, max-content); justify-content: space-around; }
+}
+/* HSK 1 and 2: the time spent learning in a box of its own, its spans two to a row. */
+.hsk-sheet-study-box .hsk-sheet-options { display: grid; grid-template-columns: repeat(2, max-content); justify-content: space-around; gap: 6px 18px; padding: 6px 10px 8px; }
