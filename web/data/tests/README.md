@@ -7,7 +7,7 @@ Everything the Test tab sits: 220 past HSK papers, their pictures, their recordi
 | `papers/hsk1/` … `papers/hsk6/` | one data file per paper, and the paper's `pictures/` |
 | `listening/hsk1/` … `listening/hsk6/` | one recording per paper, `<id>.webm` (Opus, 32 kbit/s mono) |
 | `listening/manifest.js` | every recording: its paper, file, length in seconds and size in bytes |
-| `assets/` | the answer sheets (`sheets.js`, `sheets/`), the HSK 1–2 pinyin (`pinyin.js`) and the worked examples' pictures (`examples/`) |
+| `assets/` | the answer sheets (`sheets/`, the printed sheets drawn again as SVG, and `sheets.js`, where each answer goes on them), the HSK 1–2 pinyin (`pinyin.js`) and the worked examples' pictures (`examples/`) |
 | `sources/tests/` (at the repository root) | local only, never committed or published: the HSK guide, the booklet scans the papers were typed from, and the untouched picture scans |
 
 A data file is the JSON the paper was typed as, inside one call that names the file:

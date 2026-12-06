@@ -22,7 +22,8 @@
     "strokes": "node .build/tools/build-strokes.mjs",
     "themes": "node .build/tools/build-themes.mjs",
     "icons": "node .build/tools/make-icons.mjs",
-    "fonts": "python .build/tools/build-fonts.py"
+    "fonts": "python .build/tools/build-fonts.py",
+    "sheets": "python .build/tools/build-sheets.py"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.2",

@@ -59,11 +59,12 @@ The generated data in `web/` is committed, so nothing has to be downloaded to ru
 | [LXGW WenKai](https://github.com/lxgw/LxgwWenKai) | The few characters the Kai lacks | SIL OFL 1.1 |
 | [Zhuque Fangsong](https://github.com/TrionesType/zhuque) | The bundled FangSong face | SIL OFL 1.1 |
 | [Huiwen Mincho Improved](https://github.com/bosswnx/huiwenmincho-improved) (匯文明朝體, by 特里王) | The bundled Huiwen Mincho face | Its author's terms (free use and redistribution); fixes CC0 1.0 |
+| [Resource Han Rounded](https://github.com/CyanoHao/Resource-Han-Rounded) (by Cyano Hao, from Source Han Sans) | The bundled rounded (Yuan) face | SIL OFL 1.1 |
 | Fraunces, Archivo, Noto Serif SC | Interface type, loaded from Google Fonts | SIL OFL 1.1 |
 
 ## The HSK papers and recordings
 
-`web/data/tests/` holds 220 past and sample HSK 2.0 papers (levels 1–6) with their recordings, pictures, answer keys and the official answer sheets. The papers were typed from the published booklets, the pictures cut from them (scans cleaned up) and the recordings re-encoded to save space.
+`web/data/tests/` holds 220 past and sample HSK 2.0 papers (levels 1–6) with their recordings, pictures, answer keys and the official answer sheets. The papers were typed from the published booklets, the pictures cut from them (scans cleaned up), the answer sheets drawn again as vector pictures from scans of the printed ones, and the recordings re-encoded to save space.
 
 **They are not this project's work and are not under its licence.** Their copyright stays with Hanban (now the Center for Language Education and Cooperation) and Chinese Testing International (CTI), who set and publish the HSK. Nothing here grants any right in them.
 

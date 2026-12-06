@@ -1,7 +1,7 @@
 The Chinese faces bundled with HANZAI-ORIGINS: a Kai, with a second file for the few characters it
-lacks; a FangSong, for devices that have none of their own; and Huiwen Mincho. Each is cut from a
-free font to the characters this app can show, renamed and converted to WOFF2. The sources, their
-copyright notices and their licences:
+lacks; a FangSong, for devices that have none of their own; Huiwen Mincho; and a rounded face,
+Resource Han Rounded. Each is cut from a free font to the characters this app can show, renamed
+and converted to WOFF2. The sources, their copyright notices and their licences:
 
   hskker-kai.woff2 ("HSKKER Kai"), cut from
   AR PL UKai CN (文鼎PL中楷) 0.2.20080216, https://www.freedesktop.org/wiki/Software/CJKUnifonts,
@@ -41,6 +41,21 @@ copyright notices and their licences:
     Punctuation widths fixed by bosswnx, who dedicates those changes to the public domain (CC0 1.0)
   Changed: HSKKER Huiwen Sample is Huiwen Mincho Improved 20241203, cut to the characters of the app's font picker sample, 永 水 木 人, renamed and converted to WOFF2 on 2026-12-06 by .build/tools/build-fonts.py.
   Licensed, as its source is, under the terms its author gives, copied below.
+
+  hskker-rounded.woff2 ("HSKKER Rounded"), cut from
+  Resource Han Rounded CN Regular 0.990, https://github.com/CyanoHao/Resource-Han-Rounded,
+  Source Han Sans (思源黑体) with every glyph rounded
+    Copyright © 2018—2022 Cyano Hao.
+    Portions © 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+  Changed: HSKKER Rounded is Resource Han Rounded CN Regular 0.990, cut to the characters HANZAI-ORIGINS can show, renamed and converted to WOFF2 on 2026-12-06 by .build/tools/build-fonts.py.
+  Licensed, as its source is, under the SIL Open Font License, Version 1.1, copied below.
+
+  hskker-rounded-sample.woff2 ("HSKKER Rounded Sample"), cut from
+  the same Resource Han Rounded CN, for the sample the app's font picker shows
+    Copyright © 2018—2022 Cyano Hao.
+    Portions © 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+  Changed: HSKKER Rounded Sample is Resource Han Rounded CN Regular 0.990, cut to the characters of the app's font picker sample, 永 水 木 人, renamed and converted to WOFF2 on 2026-12-06 by .build/tools/build-fonts.py.
+  Licensed, as its source is, under the SIL Open Font License, Version 1.1, copied below.
 
 ----------------------------------------------------------------------------------------------------
 

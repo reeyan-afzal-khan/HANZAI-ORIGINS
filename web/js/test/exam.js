@@ -60,12 +60,19 @@
   let deadlineTimer;
   let loadedAudio = "";
   let audioMessage = "";
+  // Bringing the recording back after something outside the test stopped it (playListening).
+  let resumeTimer;
+  let resumeFailures = 0;
+  let playingSince = 0;
+  let awaitingTap = false;
   let confirmation;
   let lastAudioUpdate = 0;
   let sectionQuestions = [];
   let warningShown;
   let displayedPage;
   let answerSheet;
+  // The top of the sheet, while the details are filled in (answer-sheet.js renderSheetHead).
+  let sheetHead;
   let pendingSheetQuestion;
   let guideChecked = false;
   let reviewRequest = 0;
@@ -98,13 +105,126 @@
     return "papers/" + folderFor(id) + "/" + id;
   }
 
+  function pictureUrl(name) {
+    return HSKTest.asset("papers/" + folderFor(name) + "/pictures/" + encodeURIComponent(name));
+  }
+
   function picture(name, description) {
     const value = element("img");
-    value.src = HSKTest.asset("papers/" + folderFor(name) + "/pictures/" + encodeURIComponent(name));
+    value.src = pictureUrl(name);
     value.alt = description;
     value.loading = "lazy";
     value.decoding = "async";
     return value;
+  }
+
+  /* The pictures for one drawing of a booklet page. A picture fetched ahead (below) goes onto the page
+     itself, already decoded, so it shows at once with nothing asked of the network, nor of the
+     service worker, which a tablet left idle a while must first wake: asking again for the same file
+     could take either. It is moved from the page this one replaces, which goes in the same moment
+     (exam-booklet.js), and used once a drawing: a picture printed twice on one page gets a second
+     copy. Any other is asked for as the page is drawn, not lazily: the whole page is in view. */
+  function bookletPictures() {
+    const placed = new Set();
+    function ready(url, description) {
+      const image = warmed.get(url);
+      if (!image?.complete || !image.naturalWidth || placed.has(image)) return null;
+      placed.add(image);
+      image.alt = description;
+      return image;
+    }
+    return {
+      picture(name, description) {
+        const value = ready(pictureUrl(name), description);
+        if (value) return value;
+        const fresh = picture(name, description);
+        fresh.loading = "eager";
+        return fresh;
+      },
+      examplePicture(name) {
+        const value = ready(exampleUrl(name), "Example picture");
+        if (!value) return HSKTest.exampleImage(name);
+        value.className = "hsk-pic";
+        return value;
+      },
+    };
+  }
+
+  // A worked example's picture, shared by every paper of a level (exam-booklet.js draws them).
+  function exampleUrl(name) {
+    return HSKTest.asset("assets/examples/" + name);
+  }
+
+  /* Pictures fetched before their page is turned to. Each page used to ask for its pictures only as it
+     opened, so every turn waited on the network for them; on a tablet, long enough to watch them
+     arrive. Now a paper's pictures are fetched while the test is under way: the listening's in the
+     five minutes before it starts, along with the answer sheet; then, from whichever page is open,
+     the pages after it, nearest first, the pages before it, and the next section's. A few at a time
+     and at low priority, so what is on screen gets the connection first. Each is held for the
+     sitting and is itself what its page shows (bookletPictures), so a page turned to shows its
+     pictures at once. */
+  const warmed = new Map();
+  let warmQueue = [];
+  let warming = 0;
+  const warmAtOnce = 4;
+
+  function pumpWarm() {
+    while (warming < warmAtOnce && warmQueue.length) {
+      const url = warmQueue.shift();
+      if (warmed.has(url)) continue;
+      const image = new Image();
+      image.decoding = "async";
+      image.fetchPriority = "low";
+      image.onload = image.onerror = () => {
+        warming--;
+        pumpWarm();
+      };
+      warming++;
+      image.src = url;
+      warmed.set(url, image);
+    }
+  }
+
+  // Ahead of whatever is queued already, or after it.
+  function warm(urls, { first = false } = {}) {
+    const wanted = urls.filter((url) => !warmed.has(url));
+    warmQueue = [...new Set(first ? [...wanted, ...warmQueue] : [...warmQueue, ...wanted])];
+    pumpWarm();
+  }
+
+  function forgetWarm() {
+    warmQueue = [];
+    warmed.clear();
+  }
+
+  // Every picture a page of the booklet prints, as the booklet asks for it (exam-booklet.js).
+  function pagePictureUrls(page) {
+    const urls = [];
+    const add = (name) => {
+      if (name) urls.push(pictureUrl(name));
+    };
+    for (const block of page.blocks ?? []) {
+      add(block.figure);
+      block.sharedOptions?.forEach((option) => add(option.image));
+    }
+    for (const question of page.questions) {
+      add(question.picture);
+      question.options?.forEach((option) => add(option.image));
+    }
+    page.example?.rows?.forEach((row) => row.image && urls.push(exampleUrl(row.image)));
+    page.example?.images?.forEach((image) => urls.push(exampleUrl(image)));
+    return urls;
+  }
+
+  // From the page at index (-1: before the first), the rest of its section, then the next section.
+  function warmFrom(section, index) {
+    if (!section || !activePaper) return;
+    const pages = section.pages;
+    const order = [...pages.slice(index + 1), ...(index > 0 ? pages.slice(0, index).reverse() : [])];
+    warm(order.flatMap(pagePictureUrls), { first: true });
+    const sections = activePaper.exam.sections;
+    const next = sections[sections.indexOf(section) + 1];
+    if (next) warm(next.pages.flatMap(pagePictureUrls));
   }
 
   function audioPath(record) {
@@ -585,14 +705,14 @@
   }
 
   // The recording's state sits in the header, beside its volume: said aloud always, shown only when
-  // it asks something of you (loading, buffering, paused, failed), not while it simply plays.
+  // there is something to know (loading, buffering, interrupted, waiting for a tap), not while it
+  // simply plays.
   const playingMessage = "Listening audio is playing.";
   function refreshAudioBanner() {
     if (screen !== "sitting" || attempt?.phase !== "listening") return;
     const line = find("exam-phase-instruction");
     line.textContent = audioMessage || "The listening recording plays once.";
     line.dataset.quiet = String(!audioMessage || audioMessage === playingMessage);
-    find("exam-play").hidden = !audio.paused || !audioMessage;
   }
 
   function rememberAudioPosition() {
@@ -611,6 +731,9 @@
   }
 
   function resetAudio() {
+    clearTimeout(resumeTimer);
+    resumeFailures = 0;
+    awaitingTap = false;
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
@@ -618,8 +741,15 @@
     audioMessage = "";
   }
 
+  // The recording plays once, straight through, as in the exam room: nothing on the screen pauses or
+  // resumes it. When something outside the test stops it (the browser, the device, a call, a lost
+  // connection, the app sent to the background), it carries on from where it stopped by itself:
+  // at once, when the page is back in view, or, while it keeps failing, after a wait that grows. A
+  // browser that will only play after a tap gets the next tap (or key) anywhere on the test.
   function playListening() {
+    clearTimeout(resumeTimer);
     if (screen !== "sitting" || attempt?.phase !== "listening") return;
+    awaitingTap = false;
     const id = attempt.id;
     const offset = attempt.audioTime;
     // After a playback error the recording reloads and continues where it stopped.
@@ -632,12 +762,23 @@
     }
     audioMessage = "Loading listening audio…";
     refreshAudioBanner();
-    audio.play().catch(() => {
-      if (screen === "sitting" && attempt?.id === id && attempt.phase === "listening" && audio.paused) {
-        audioMessage = "The browser paused the recording. Resume it to continue the listening section.";
-        refreshAudioBanner();
-      }
+    audio.play().catch((error) => {
+      // An AbortError is a play cut short by a reload or a pause, which says what happens next itself.
+      if (error?.name !== "NotAllowedError" || screen !== "sitting" || attempt?.id !== id
+        || attempt.phase !== "listening" || !audio.paused) return;
+      awaitingTap = true;
+      audioMessage = attempt.audioTime > 0 ? "The recording stopped. Tap anywhere on the test to carry on."
+        : "Tap anywhere on the test to start the recording.";
+      refreshAudioBanner();
     });
+  }
+
+  function resumeListening() {
+    clearTimeout(resumeTimer);
+    if (screen !== "sitting" || attempt?.phase !== "listening" || awaitingTap || document.hidden
+      || !audio.paused && !audio.error) return;
+    const wait = resumeFailures ? Math.min(30_000, 1000 * 2 ** (resumeFailures - 1)) : 0;
+    resumeTimer = setTimeout(playListening, wait);
   }
 
   function phaseInstruction() {
@@ -688,9 +829,10 @@
         summaryRead,
         fromMemory,
         chinese,
-        picture,
+        ...bookletPictures(),
       });
       bookletViewer.top();
+      warmFrom(section, pageIndex);
       find("exam-paper-range").textContent = summaryRead ? "Source article"
         : (page.first === page.last ? "Question " + page.first : "Questions " + page.first + "–" + page.last);
       find("exam-page-count").value = "Page " + page.printed + " of " + activePaper.exam.pageCount;
@@ -725,7 +867,6 @@
     find("exam-volume").hidden = !listening;
     // An <svg> has no hidden property: the attribute is set itself.
     find("exam-audio-icon").toggleAttribute("hidden", !listening);
-    find("exam-play").hidden = true;
     const instruction = listening ? audioMessage || "The listening recording plays once." : phaseInstruction();
     const line = find("exam-phase-instruction");
     line.textContent = instruction;
@@ -780,6 +921,8 @@
     attempt.sheet = values;
     const line = find("exam-cover-page").querySelector(".hsk-cover-candidate dd");
     if (line) line.textContent = values.name || "　";
+    // A code written on the sheet shows its country in the list beside it.
+    HSKTest.showNationality(find("exam-nation-pick"), values.nationality);
     paintDetails();
   }
 
@@ -912,11 +1055,16 @@
     showNotice("");
     resetAudio();
     loadListening();
+    // The listening's pictures and the answer sheet, fetched in the five minutes before they're wanted.
+    forgetWarm();
+    warm(paper.cards.map((card) => HSKTest.asset("assets/") + card.image));
+    warmFrom(paper.exam.sections[0], -1);
     const ticket = HSKTest.ticket();
     attempt.ticket = ticket;
     attempt.sheet = startingSheet(ticket, paper.exam.level);
     renderCoverPage(find("exam-cover-page"), { paper: paper.exam, notes: coverNotes(paper.exam, format), candidate: attempt.sheet.name });
-    HSKTest.renderSheetHead(find("exam-sheet-head"), { level: paper.exam.level, values: attempt.sheet, onChange: updateSheet });
+    sheetHead = HSKTest.renderSheetHead(find("exam-sheet-head"), { level: paper.exam.level, values: attempt.sheet, onChange: updateSheet });
+    HSKTest.fillNationalities(find("exam-nation-pick"), attempt.sheet.nationality).catch(() => {});
     find("exam-ticket-roll").textContent = ticket.roll;
     find("exam-ticket-centre").textContent = ticket.centre;
     paintAutofillNote(find("exam-autofill-note"), { prepare: true });
@@ -938,6 +1086,7 @@
     attempt.deadline = null;
     attempt.startedAt = Date.now();
     audioMessage = "";
+    resumeFailures = 0;
     renderSitting();
     startClock();
     playListening();
@@ -948,6 +1097,7 @@
     const id = attempt.id;
     clearInterval(deadlineTimer);
     attempt = null;
+    forgetWarm();
     resetAudio();
     clearActive();
     if (dialog.open) dialog.close();
@@ -974,6 +1124,8 @@
     }
     if (previous === "listening") {
       rememberAudioPosition();
+      clearTimeout(resumeTimer);
+      awaitingTap = false;
       audio.pause();
     }
     const format = EXAM_FORMAT[activePaper.exam.level];
@@ -1677,6 +1829,14 @@
   find("exam-reload").addEventListener("click", loadCatalog);
   find("exam-notice-close").addEventListener("click", () => showNotice(""));
   find("exam-begin").addEventListener("click", requestStart);
+  // A country chosen puts its code on the sheet, written and marked.
+  find("exam-nation-pick").addEventListener("change", (event) => {
+    const chosen = event.target.selectedOptions[0];
+    if (!event.target.value || attempt?.phase !== "prepare") return;
+    sheetHead?.fill("nationality", event.target.value);
+    // Kept chosen: the code is shared by two countries in one case (540), and the list is not to switch.
+    chosen.selected = true;
+  });
   find("exam-prepare-cancel").addEventListener("click", requestCancel);
   find("exam-cancel").addEventListener("click", requestCancel);
   find("exam-back").addEventListener("click", () => goTo(papersRoute));
@@ -1772,12 +1932,13 @@
     }
   });
   find("exam-review-filter").addEventListener("change", renderReview);
-  find("exam-play").addEventListener("click", playListening);
   find("exam-volume").querySelector("input").addEventListener("input", (event) => {
     audio.volume = Number(event.target.value);
   });
 
   audio.addEventListener("playing", () => {
+    playingSince = Date.now();
+    awaitingTap = false;
     audioMessage = playingMessage;
     refreshAudioBanner();
   });
@@ -1786,16 +1947,36 @@
     refreshAudioBanner();
   });
   audio.addEventListener("error", () => {
-    if (attempt?.phase !== "listening") return;
-    audioMessage = "The recording could not be played. Try resuming the audio.";
+    if (screen !== "sitting" || attempt?.phase !== "listening") return;
+    resumeFailures++;
+    audioMessage = "The recording stopped loading. Trying again…";
     refreshAudioBanner();
+    resumeListening();
   });
+  // Only something outside the test pauses the recording (the test's own stops come as the section
+  // ends, by when it is no longer listening): it carries on (playListening).
   audio.addEventListener("pause", () => {
-    if (screen === "sitting" && attempt?.phase === "listening" && !audio.ended) {
-      audioMessage = "Audio paused. Resume to continue listening.";
-      refreshAudioBanner();
-    }
+    if (screen !== "sitting" || attempt?.phase !== "listening" || audio.ended) return;
+    rememberAudioPosition();
+    // Stopped again moments after it started: the next try waits a little longer.
+    resumeFailures = Date.now() - playingSince < 3000 ? resumeFailures + 1 : 0;
+    audioMessage = "The recording was interrupted. It carries on from where it stopped.";
+    refreshAudioBanner();
+    resumeListening();
   });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) resumeListening();
+  });
+  window.addEventListener("online", () => {
+    resumeFailures = 0;
+    resumeListening();
+  });
+  // A browser that plays sound only after a tap: the next tap or key anywhere on the test.
+  for (const type of ["pointerup", "keydown"]) {
+    document.addEventListener(type, () => {
+      if (awaitingTap) playListening();
+    }, true);
+  }
   audio.addEventListener("timeupdate", () => {
     if (Date.now() - lastAudioUpdate < 1000) return;
     lastAudioUpdate = Date.now();

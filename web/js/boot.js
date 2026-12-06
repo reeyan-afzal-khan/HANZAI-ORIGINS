@@ -585,7 +585,6 @@ $("#writing").addEventListener("click", e => {
 });
 $("#rd-spread-btn").onclick = () => toggleSpread();
 $("#rd-tablet").onclick = () => setReadTablet(!S.readTablet);
-$("#rd-tablet-exit").onclick = () => setReadTablet(false);
 /* Tablet mode's handle (reader.js tabletPeek): a pointer resting on it brings
    the bar down; a tap or a click brings it down to stay, or puts it away. */
 $("#rd-peek").addEventListener("pointerenter", e => { if(e.pointerType === "mouse") tabletPeek(true); });

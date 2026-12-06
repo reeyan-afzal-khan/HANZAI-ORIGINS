@@ -49,10 +49,10 @@
    character breakdowns, come from a second file cut from LXGW WenKai, so that
    they are a Kai too; its unicode-range is what that file holds, so it is
    fetched only when one of them is on screen. The FangSong asks for the
-   device's own first and the bundled face stands in. Huiwen Mincho, a face no
-   device has, draws the picker's sample from a file of a few glyphs, so that
-   opening Settings does not fetch the whole face. build-fonts.py writes the
-   two unicode-ranges. */
+   device's own first and the bundled face stands in. Huiwen Mincho and the
+   rounded face, Resource Han Rounded, are faces no device has: each draws the
+   picker's sample from a file of a few glyphs, so that opening Settings does
+   not fetch the whole face. build-fonts.py writes the three unicode-ranges. */
 @font-face{font-family:"HSKKER Kai";font-weight:400;font-display:swap;
   src:url(./fonts/hskker-kai.woff2) format("woff2")}
 @font-face{font-family:"HSKKER Kai";font-weight:400;font-display:swap;
@@ -68,6 +68,11 @@
   src:url(./fonts/hskker-huiwen.woff2) format("woff2")}
 @font-face{font-family:"HSKKER Huiwen";font-weight:400;font-display:swap;
   src:url(./fonts/hskker-huiwen-sample.woff2) format("woff2");
+  unicode-range:U+20,U+4EBA,U+6728,U+6C34,U+6C38}
+@font-face{font-family:"HSKKER Rounded";font-weight:400;font-display:swap;
+  src:url(./fonts/hskker-rounded.woff2) format("woff2")}
+@font-face{font-family:"HSKKER Rounded";font-weight:400;font-display:swap;
+  src:url(./fonts/hskker-rounded-sample.woff2) format("woff2");
   unicode-range:U+20,U+4EBA,U+6728,U+6C34,U+6C38}
 /* scrollbar-gutter: the page's width must not depend on whether the current
    view happens to be taller than the window. Without it, a short view (Home,
@@ -4716,7 +4721,8 @@ button.sk-title-g:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
    ================================================================
    The app's header and the reader's bar of buttons go, and the page takes
    their room; the window stays a window (no platform full screen). The
-   page's foot stays, and the way back sits at the end of its first row. */
+   page's foot stays. The way back is the Tablet mode button itself, on the
+   bar the handle brings down. */
 body.rd-tablet .app-header{display:none}
 body.rd-tablet .wrap{padding-top:10px}
 /* The bar is not gone but folded away above the page, over it rather than
@@ -4742,14 +4748,6 @@ body.rd-tablet.rd-peeking .rd-peek{opacity:0;pointer-events:none}
 /* the first line of the page starts below the handle */
 body.rd-tablet .rd-cols{padding-top:24px}
 @media (pointer:coarse){body.rd-tablet .rd-cols{padding-top:28px}}
-.rd-tablet-exit[hidden]{display:none}
-.rd-tablet-exit{height:28px;padding:0 10px;gap:6px;color:var(--acc);border-color:var(--acc-dim);background:var(--acc-wash)}
-.rd-tablet-exit span{display:inline}
-@media (hover:hover){.rd-tablet-exit:hover{color:var(--on-acc);background:var(--acc);border-color:var(--acc)}}
-@media (max-width:640px){
-  .rd-tablet-exit{padding:0 8px;gap:0}
-  .rd-tablet-exit span{display:none}
-}
 
 /* Settings › Mock tests: the answer sheet's details, entered once for
    auto-fill (test.js paintAutofill). */

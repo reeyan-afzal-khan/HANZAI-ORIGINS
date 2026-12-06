@@ -2290,13 +2290,13 @@ function setReadFocus(on){
 /* Tablet mode: the page side of full screen and a little more, with none
    of the platform's part. The app's header goes, the reader's bar of
    buttons folds away above the page, and the page takes their room; the
-   browser and the phone's status bar stay as they are. The foot of the page
-   stays, and the way back is on it. */
+   browser and the phone's status bar stay as they are. The way back is the
+   same button, on the bar the handle at the top brings down, or T or Esc. */
 function setReadTablet(on){
   S.readTablet = !!on; save();
   applyReadFocus();
   if(R.book && S.view === "read")
-    toast(S.readTablet ? "Tablet mode — the handle at the top shows the tools; T or Esc to leave" : "The bars are back");
+    toast(S.readTablet ? "Tablet mode — the arrow at the top brings back the tools, Tablet mode among them" : "The bars are back");
   if(!S.readTablet) $("#rd-tablet")?.focus({preventScroll: true});
 }
 /* The folded bar, brought down over the top of the page. Pointing at the
@@ -2334,9 +2334,11 @@ function applyReadFocus(){
   const tabletWas = document.body.classList.contains("rd-tablet");
   document.body.classList.toggle("rd-tablet", tablet);
   if(!tablet && tabletPeeking()) tabletPeek(false);
-  const t = $("#rd-tablet"), x = $("#rd-tablet-exit");
-  if(t){ t.setAttribute("aria-pressed", String(tablet)); t.classList.toggle("on", tablet); }
-  if(x) x.hidden = !tablet;
+  const t = $("#rd-tablet");
+  if(t){
+    t.setAttribute("aria-pressed", String(tablet)); t.classList.toggle("on", tablet);
+    t.title = tablet ? "Leave tablet mode (T or Esc)" : "Tablet mode (T): fold the bars away, keep the window";
+  }
   if(tabletWas !== tablet && R.book) setTimeout(() => { sizeReader(); paginate(); }, 40);
 
   const on = !!(S.readFocus && R.book && S.view === "read");

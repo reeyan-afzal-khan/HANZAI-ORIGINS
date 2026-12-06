@@ -15,7 +15,7 @@ const APP_VERSION = "1.28.0";
 /* Which build of it: a hash of everything shipped, stamped by scripts/build.mjs
    into this, index.html and sw.js alike — the page checks it is running its
    own build's code (index.html, heal). A working copy says __BUILD__. */
-const APP_BUILD = "ae756ee08319";
+const APP_BUILD = "13c473f4bb22";
 const BUILT = !APP_BUILD.startsWith("__");
 
 /* The themes. Each lives as a JSON file in themes/skins/ and reaches the page
@@ -467,8 +467,8 @@ function renderTextures(){
 /* The faces on offer. Three kinds: ones Google Fonts serves, fetched on demand
    the first time they are chosen (and cached by the browser thereafter — the
    app runs offline and a missing web font simply falls through the stack),
-   the Kai, the FangSong and Huiwen Mincho the app carries itself, and ones
-   the device carries (Georgia, System).
+   the Kai, the FangSong, Huiwen Mincho and the rounded face the app carries
+   itself, and ones the device carries (Georgia, System).
 
    The English stacks end without a generic family on purpose: in the page
    they are always followed by the Chinese stack (see --font-text in the CSS),
@@ -496,6 +496,12 @@ const FONTS = {
      stack:'"HSKKER Kai","AR PL UKai CN",KaiTi,"Kaiti SC","Kaiti TC",STKaiti,"楷体","Noto Serif SC",serif'},
     {id:"noto-sans", name:"Noto Sans SC", note:"Hei · 黑体",
      stack:'"Noto Sans SC",system-ui,sans-serif', gf:"Noto+Sans+SC:wght@400;500;700"},
+    /* "HSKKER Rounded" is Resource Han Rounded, Source Han Sans with every
+       glyph rounded: a Yuan (圆体), which the app carries too, fetched the
+       first time it is picked. Its CN build draws the mainland's standard
+       forms. The rare characters it lacks come from the device's own sans. */
+    {id:"rounded", name:"Resource Han Rounded", note:"Yuan · 圆体", face:"HSKKER Rounded",
+     stack:'"HSKKER Rounded","Noto Sans SC",system-ui,sans-serif'},
     {id:"fangsong", name:"FangSong", note:"仿宋 · yours, or 朱雀仿宋", face:"HSKKER FangSong",
      stack:'"HSKKER FangSong",FangSong,"FangSong_GB2312",STFangsong,"仿宋","AR PL UMing CN","Noto Serif SC",serif'},
     /* Huiwen Mincho (匯文明朝體), the type of books printed in the 1950s and

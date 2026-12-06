@@ -35,9 +35,11 @@
   }
 
   // Renders one printed page into container. The paper's own furniture (headings, 第…题 lines,
-  // worked examples, footer) only appears where the printed booklet has it.
+  // worked examples, footer) only appears where the printed booklet has it. picture draws a
+  // question's picture, and examplePicture a worked example's: the test passes its own, which reuse
+  // the pictures it fetched ahead (exam.js bookletPictures).
   function renderBookletPage(container, {
-    paper, section, page, summaryRead = false, fromMemory = false, chinese, picture,
+    paper, section, page, summaryRead = false, fromMemory = false, chinese, picture, examplePicture = exampleImage,
   }) {
     const level = Number(paper.level);
     const wrapper = element("div", "hsk-booklet");
@@ -154,7 +156,7 @@
             tr.append(label);
           }
           const cell = element("td", "hsk-table-picture");
-          cell.append(exampleImage(row.image));
+          cell.append(examplePicture(row.image));
           tr.append(cell, element("td", "hsk-table-mark", row.mark));
           body.append(tr);
         });
@@ -167,7 +169,7 @@
             tr.append(label);
           }
           const cell = element("td", "hsk-table-picture");
-          cell.append(exampleImage(row.image));
+          cell.append(examplePicture(row.image));
           tr.append(cell, zh("td", "hsk-table-word", row.word), element("td", "hsk-table-mark", row.mark));
           body.append(tr);
         });
@@ -179,7 +181,7 @@
           const cell = element("td", "hsk-table-choice");
           const caption = element("span", "hsk-choice-caption");
           caption.append(letter(value), element("span", "hsk-tick", value === example.answer ? "√" : ""));
-          cell.append(exampleImage(image), caption);
+          cell.append(examplePicture(image), caption);
           tr.append(cell);
         });
         body.append(tr);
@@ -481,5 +483,5 @@
     container.replaceChildren(wrapper);
   }
 
-  Object.assign(HSKTest, { renderBookletPage, renderCoverPage });
+  Object.assign(HSKTest, { renderBookletPage, renderCoverPage, exampleImage });
 })();

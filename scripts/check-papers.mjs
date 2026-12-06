@@ -89,7 +89,7 @@ async function inspectAnswerCards(cardsByLevel) {
     fieldsByLevel.set(level, questionFields);
     for (const [index, side] of sides.entries()) {
       const card = cards[index];
-      const image = `sheets/hsk${level}-${side}.webp`;
+      const image = `sheets/hsk${level}-${side}.svg`;
       const file = await stat(join(answerCardDir, image)).catch(() => null);
       if (card?.image !== image || !file?.isFile() || file.size === 0 || !Number.isSafeInteger(card.width)
         || card.width <= 0 || !Number.isSafeInteger(card.height) || card.height <= 0 || !isObject(card.fields)

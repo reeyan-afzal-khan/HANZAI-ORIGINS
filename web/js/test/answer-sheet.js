@@ -92,7 +92,7 @@
       graphic.src = imageRoot + card.image;
       graphic.width = card.width;
       graphic.height = card.height;
-      graphic.alt = "Original HSK " + level + " answer sheet" + (cards.length > 1 ? index === 0 ? ", front" : ", back" : "");
+      graphic.alt = "HSK " + level + " answer sheet" + (cards.length > 1 ? index === 0 ? ", front" : ", back" : "");
       graphic.draggable = false;
       face.append(graphic);
 
@@ -487,10 +487,18 @@
       changed();
     });
 
+    // A number put in from outside the sheet (the nationality code, from a list of countries): each
+    // digit written in its row's box and marked among its bubbles, as if entered on the sheet.
+    function fill(field, value) {
+      if (!cells[field]) return;
+      const digits = String(value ?? "");
+      cells[field].forEach((_, row) => setDigit(field, row, /\d/.test(digits[row] ?? "") ? digits[row] : ""));
+    }
+
     const wrapper = node("div", "hsk-sheet");
     wrapper.append(leaf);
     container.replaceChildren(wrapper);
-    return { values: snapshot };
+    return { values: snapshot, fill };
   }
 
   Object.assign(HSKTest, { renderAnswerSheet, renderSheetHead, studyBubble });

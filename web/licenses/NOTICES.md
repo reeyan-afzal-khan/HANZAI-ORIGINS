@@ -90,8 +90,15 @@ characters of its card in Settings.
 - Licence: its author's terms: free to use, to embed and to pass on, and to make new fonts from,
   but not to be sold on its own. The fixes are dedicated to the public domain (CC0 1.0).
 
-All four: their licences and copyright notices, as the fonts give them, are in
-`fonts/LICENSES.txt`.
+**Resource Han Rounded CN** Regular 0.990, Copyright © 2018—2022 Cyano Hao, Portions © 2014-2021
+Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+(https://github.com/CyanoHao/Resource-Han-Rounded): Source Han Sans with every glyph rounded.
+`fonts/hskker-rounded.woff2`, the rounded face, and `fonts/hskker-rounded-sample.woff2`, the
+characters of its card in Settings.
+- Licence: SIL Open Font License 1.1. The copies are renamed ("HSKKER Rounded"), so they do not
+  use the reserved name.
+
+All five: their licences and copyright notices are in `fonts/LICENSES.txt`.
 - Changed: each cut to the characters the app can show, renamed and converted to WOFF2. Each
   file says so, with the date, in its own name table.
 
@@ -103,3 +110,14 @@ Google Fonts under their own open licences and are not bundled.
 `data/tests/`: past and sample HSK papers with their recordings, pictures, answer keys and
 answer sheets, © Hanban (now the Center for Language Education and Cooperation) and Chinese
 Testing International. No licence in them is granted here; see the project README.
+
+The answer sheets in `data/tests/assets/sheets/` are the printed sheets drawn again as vector
+pictures, so that they stay sharp when zoomed; their design is the publishers'. Their lettering is
+glyph outlines from three fonts, none of them included as a font:
+- **Noto Serif SC** (the labels), © 2017-2023 Adobe, and **Noto Sans SC** (the title),
+  © 2014-2021 Adobe, with Reserved Font Name 'Source' (https://github.com/notofonts/noto-cjk).
+- **STIX General** (the question numbers and the bubbles' letters and digits), Copyright (c)
+  2001-2010 by the STI Pub Companies, with Reserved Font Name STIX Fonts; portions copyright (c)
+  1998-2003 MicroPress, Inc. and (c) 1990 Elsevier, Inc. (https://www.stixfonts.org).
+- Licence, for all three: SIL Open Font License 1.1, which does not extend to documents made with
+  the fonts.
