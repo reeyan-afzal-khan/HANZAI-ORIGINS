@@ -898,6 +898,7 @@
         section,
         answers: attempt.answers,
         writingParts: attempt.writingParts,
+        details: attempt.sheet,
         onAnswer: recordResponse,
       });
     } else {
@@ -960,24 +961,26 @@
     if (attempt?.phase !== "prepare") return;
     const { missing, wrong, done } = sheetGaps();
     const timeUp = attempt.deadline <= Date.now();
+    const ring = attempt.checked || timeUp;
     const named = (fields) => listOf(fields.map((field) => SHEET_DETAILS.find(([name]) => name === field)[1]));
     let text;
     if (done) {
-      text = timeUp ? "Time is up and your details are in: start the listening." : "Your details are filled in.";
+      text = timeUp ? "Time is up. Start listening." : "Your details are filled in.";
+    } else if (!ring) {
+      text = "Complete your details to start.";
     } else {
       const parts = [];
       if (missing.length) parts.push("Still to fill in: " + named(missing) + ".");
       if (wrong.length) parts.push("Your " + named(wrong) + (wrong.length > 1 ? " don’t" : " doesn’t") + " match your admission ticket.");
       text = (timeUp ? "Time is up. " : "") + parts.join(" ");
     }
-    const ring = attempt.checked || timeUp;
     const status = find("exam-prepare-status");
     if (status.textContent !== text) status.textContent = text;
     status.toggleAttribute("data-wanted", ring && !done);
     find("exam-begin").setAttribute("aria-disabled", String(!done));
     const head = find("exam-sheet-head");
     for (const [field] of SHEET_DETAILS) {
-      const box = head.querySelector(field === "name" ? ".hsk-sheet-namebox" : `.hsk-sheet-box[data-field="${field}"]`);
+      const box = head.querySelector(`.hsk-sheet-box[data-field="${field}"]`);
       box?.toggleAttribute("data-missing", ring && (missing.includes(field) || wrong.includes(field)));
     }
     head.querySelector(".hsk-sheet-write")?.setAttribute("aria-invalid", String(ring && missing.includes("name")));
@@ -1023,12 +1026,12 @@
   function paintAutofillNote(target, { prepare = false } = {}) {
     if (settings.autofill) {
       target.textContent = prepare
-        ? "Filled in from your auto-fill details in Settings › Mock tests. A change here is for this test only."
+        ? "Auto-fill is on. Edits apply only to this test."
         : "Your details go on the answer sheet for you: auto-fill is on in Settings › Mock tests.";
       return;
     }
     target.replaceChildren(prepare
-      ? "Filling these in before every test? Turn on auto-fill in Settings › Mock tests and enter them once; they’re filled in for you from then on."
+      ? "Set up auto-fill in Settings › Mock tests."
       : "You’ll fill in your details at the top of the answer sheet, as in the exam room; the test starts once they’re all in. To skip that, ");
     if (!prepare) {
       const link = element("button", "exam-link", "turn on auto-fill");
@@ -1063,19 +1066,24 @@
     attempt.ticket = ticket;
     attempt.sheet = startingSheet(ticket, paper.exam.level);
     renderCoverPage(find("exam-cover-page"), { paper: paper.exam, notes: coverNotes(paper.exam, format), candidate: attempt.sheet.name });
-    sheetHead = HSKTest.renderSheetHead(find("exam-sheet-head"), { level: paper.exam.level, values: attempt.sheet, onChange: updateSheet });
-    HSKTest.fillNationalities(find("exam-nation-pick"), attempt.sheet.nationality).catch(() => {});
+    const head = find("exam-sheet-head");
+    sheetHead = HSKTest.renderSheetHead(head, {
+      card: paper.cards[0], level: paper.exam.level, values: attempt.sheet, onChange: updateSheet,
+    });
+    const countryPick = find("exam-nation-pick");
+    countryPick.value = "";
+    HSKTest.fillNationalities(countryPick, () => attempt?.phase === "prepare" ? attempt.sheet.nationality : "").catch(() => {});
     find("exam-ticket-roll").textContent = ticket.roll;
     find("exam-ticket-centre").textContent = ticket.centre;
     paintAutofillNote(find("exam-autofill-note"), { prepare: true });
     find("exam-prepare-id").textContent = "HSK " + paper.exam.level + " · " + id;
-    find("exam-rule-transfer").textContent = "When the recording ends you have " + format.transfer
-      + " minutes to finish marking your listening answers.";
+    find("exam-rule-transfer").textContent = "Finish marking within " + format.transfer + " minutes after listening.";
     find("exam-prepare-status").textContent = "";
     find("exam-prepare-label").textContent = "Listening in";
     paintDetails();
     setScreen("prepare");
-    find("exam-sheet-head").scrollTop = 0;
+    head.scrollTop = 0;
+    head.scrollLeft = 0;
     find("exam-cover-page").scrollTop = 0;
     startClock();
   }
@@ -1831,11 +1839,7 @@
   find("exam-begin").addEventListener("click", requestStart);
   // A country chosen puts its code on the sheet, written and marked.
   find("exam-nation-pick").addEventListener("change", (event) => {
-    const chosen = event.target.selectedOptions[0];
-    if (!event.target.value || attempt?.phase !== "prepare") return;
-    sheetHead?.fill("nationality", event.target.value);
-    // Kept chosen: the code is shared by two countries in one case (540), and the list is not to switch.
-    chosen.selected = true;
+    if (attempt?.phase === "prepare") sheetHead?.fill("nationality", event.target.value);
   });
   find("exam-prepare-cancel").addEventListener("click", requestCancel);
   find("exam-cancel").addEventListener("click", requestCancel);

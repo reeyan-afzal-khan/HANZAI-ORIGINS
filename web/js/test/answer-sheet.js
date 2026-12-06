@@ -20,6 +20,33 @@
     item.style.height = height * 100 + "%";
   }
 
+  function createFace(card, level, side, label) {
+    const face = node("div", "hsk-scan-face");
+    face.dataset.level = level;
+    face.dataset.side = side;
+    const graphic = node("img", "hsk-scan-image");
+    graphic.src = imageRoot + card.image;
+    graphic.width = card.width;
+    graphic.height = card.height;
+    graphic.alt = label;
+    graphic.draggable = false;
+    face.append(graphic);
+    return face;
+  }
+
+  function digitMark(place, row, digit) {
+    const [x, y, width, height] = place.marks[row];
+    return [x + Number(digit) * place.pitch, y, width, height];
+  }
+
+  function writtenEntry(text, field) {
+    const item = node("span", "hsk-scan-entry", text);
+    item.dataset.field = field;
+    item.dir = "auto";
+    item.setAttribute("aria-hidden", "true");
+    return item;
+  }
+
   function normalizedOrder(value) {
     return [...new Set(value.normalize("NFKC").toUpperCase().match(/[A-C]/g))].join("");
   }
@@ -35,10 +62,51 @@
     }
   }
 
+  // Show the completed details in the boxes and bubbles printed on this sheet.
+  function renderDetails(face, head, details, level) {
+    const summary = node("dl", "hsk-scan-status");
+    const describe = (label, value) => summary.append(node("dt", "", label), node("dd", "", value));
+    const show = (item, box) => {
+      item.setAttribute("aria-hidden", "true");
+      position(item, box);
+      face.append(item);
+    };
+    const marked = (box) => {
+      const item = node("span", "hsk-scan-mark hsk-scan-inactive");
+      item.dataset.marked = "true";
+      show(item, box);
+    };
+    if (details.name && head.name) {
+      show(writtenEntry(details.name, "name"), head.name);
+      describe("Name", details.name);
+    }
+    for (const [field, [, label]] of Object.entries(SHEET_DIGITS)) {
+      const place = head[field];
+      const value = String(details[field] ?? "");
+      if (!place || !value.trim()) continue;
+      for (const [row, digit] of Array.from(value).entries()) {
+        if (!/^\d$/.test(digit) || !place.write[row]) continue;
+        show(writtenEntry(digit, field), place.write[row]);
+        marked(digitMark(place, row, digit));
+      }
+      describe(label, value);
+    }
+    for (const [field, choice] of Object.entries(SHEET_CHOICES)) {
+      const index = Number(details[field]);
+      const box = head[field]?.[index];
+      if (!box) continue;
+      const [, label, options] = choice(level);
+      marked(box);
+      describe(label, options[index - 1][1]);
+    }
+    if (summary.childElementCount) face.append(summary);
+  }
+
   // The sheet renders into container; scroller is the pane that scrolls (the pan and zoom viewport).
   // As on paper, its printed question numbers are only print: they lead nowhere in the booklet.
   function renderAnswerSheet(container, {
-    scroller = container, tools, cards, level, sections, section, answers = {}, writingParts = {}, onAnswer,
+    scroller = container, tools, cards, level, sections, section, answers = {}, writingParts = {}, details,
+    onAnswer,
   }) {
     const questions = sections.flatMap(({ pages }) => pages.flatMap((page) => page.questions));
     const active = new Set(section.pages.flatMap(({ questions }) => questions.map(({ n }) => n)));
@@ -84,17 +152,11 @@
     let side = 0;
     let editingOrder;
     const faces = cards.map((card, index) => {
-      const face = node("div", "hsk-scan-face");
-      face.dataset.level = level;
-      face.dataset.side = index === 0 ? "front" : "back";
+      const side = index === 0 ? "front" : "back";
+      const label = "HSK " + level + " answer sheet" + (cards.length > 1 ? ", " + side : "");
+      const face = createFace(card, level, side, label);
       face.hidden = index !== 0;
-      const graphic = node("img", "hsk-scan-image");
-      graphic.src = imageRoot + card.image;
-      graphic.width = card.width;
-      graphic.height = card.height;
-      graphic.alt = "HSK " + level + " answer sheet" + (cards.length > 1 ? index === 0 ? ", front" : ", back" : "");
-      graphic.draggable = false;
-      face.append(graphic);
+      if (card.head && details) renderDetails(face, card.head, details, level);
 
       for (const question of questions) {
         const fields = card.fields[question.n];
@@ -314,11 +376,13 @@
   };
   let sheetSerial = 0;
 
-  function renderSheetHead(container, { level, values = {}, onChange }) {
+  function renderSheetHead(container, { card, level, values = {}, onChange }) {
     const id = "hsk-sheet-" + ++sheetSerial;
+    const { head } = card;
     const state = { name: String(values.name ?? "") };
     for (const [field, [, , length]] of Object.entries(SHEET_DIGITS)) {
-      state[field] = Array.from({ length }, (_, row) => /\d/.test(values[field]?.[row] ?? "") ? values[field][row] : "");
+      const digits = String(values[field] ?? "");
+      state[field] = Array.from({ length }, (_, row) => /^\d$/.test(digits[row] ?? "") ? digits[row] : "");
     }
     for (const field of Object.keys(SHEET_CHOICES)) state[field] = String(values[field] ?? "");
     const snapshot = () => {
@@ -329,129 +393,132 @@
     };
     const changed = () => onChange?.(snapshot());
 
-    const label = (text, english, labelId) => {
-      const item = node("span", "hsk-sheet-label", text);
-      item.id = labelId;
-      item.title = english;
-      return item;
-    };
-    // A bubble: the radio button is the control, its printed "[n]" the face it shows; its group names it.
-    const bubble = (name, value, spoken, before) => {
-      const item = node("label", "hsk-bubble");
-      if (before) item.append(node("b", "", before));
-      const input = node("input");
-      input.type = "radio";
-      input.name = name;
-      input.value = value;
-      input.setAttribute("aria-label", spoken);
-      item.append(input, node("span", "", "[" + value + "]"));
-      return item;
-    };
+    const crop = node("div", "hsk-sheet");
+    crop.style.aspectRatio = card.width + " / " + head.height;
+    const face = createFace(card, level, "front", "HSK " + level + " answer sheet header");
+    crop.append(face);
 
-    const nameBox = node("div", "hsk-sheet-box hsk-sheet-namebox");
-    const nameLabel = node("label", "hsk-sheet-label", "姓名");
-    nameLabel.htmlFor = id + "-name";
-    nameLabel.title = "Name";
-    const nameInput = node("input", "hsk-sheet-write");
-    Object.assign(nameInput, { id: id + "-name", type: "text", maxLength: 40, autocomplete: "off", spellcheck: false, value: state.name });
-    nameInput.lang = "und";
-    nameInput.setAttribute("aria-label", "姓名, name");
-    nameInput.addEventListener("input", () => {
-      state.name = nameInput.value;
+    function group(field, label, role = "group") {
+      const box = node("div", "hsk-sheet-box");
+      box.dataset.field = field;
+      box.setAttribute("role", role);
+      box.setAttribute("aria-label", label);
+      position(box, head.bounds[field]);
+      face.append(box);
+      return box;
+    }
+
+    // Field groups follow the printed frames. Controls are positioned relative to their group.
+    function place(field, item, [x, y, width, height]) {
+      const [left, top, boxWidth, boxHeight] = head.bounds[field];
+      position(item, [(x - left) / boxWidth, (y - top) / boxHeight, width / boxWidth, height / boxHeight]);
+    }
+
+    function entry(box, field, rect, label, value, row) {
+      const name = field === "name";
+      const input = node("input", "hsk-scan-entry hsk-sheet-input " + (name ? "hsk-sheet-write" : "hsk-sheet-cell"));
+      Object.assign(input, { type: "text", value, maxLength: name ? 40 : 2, autocomplete: "off", spellcheck: false, dir: "auto" });
+      input.dataset.field = field;
+      input.setAttribute("aria-label", label);
+      if (!name) {
+        input.inputMode = "numeric";
+        input.dataset.row = row;
+      }
+      const ink = writtenEntry(name ? value.trim() : value, field);
+      place(field, input, rect);
+      place(field, ink, rect);
+      box.append(input, ink);
+      return { input, ink };
+    }
+
+    function bubble(parent, field, rect, value, label, row) {
+      const mark = node("label", "hsk-scan-mark");
+      const input = node("input", "hsk-sheet-bubble");
+      input.type = "radio";
+      input.name = id + "-" + field + (row == null ? "" : "-" + row);
+      input.value = value;
+      input.dataset.field = field;
+      input.setAttribute("aria-label", label);
+      if (row != null) input.dataset.row = row;
+      input.checked = (row == null ? state[field] : state[field][row]) === value;
+      place(field, mark, rect);
+      mark.append(input);
+      parent.append(mark);
+      return input;
+    }
+
+    const nameBox = group("name", "姓名 (Name)");
+    const name = entry(nameBox, "name", head.name, "姓名 (Name)", state.name);
+    nameBox.addEventListener("click", () => name.input.focus());
+    name.input.addEventListener("input", () => {
+      state.name = name.input.value;
+      name.ink.textContent = state.name.trim();
       changed();
     });
-    nameBox.append(nameLabel, nameInput);
 
     const cells = {};
+    const choices = {};
     function digitBox(field) {
       const [text, english, length] = SHEET_DIGITS[field];
-      const box = node("div", "hsk-sheet-box hsk-sheet-digits");
-      box.dataset.field = field;
-      box.setAttribute("role", "group");
-      box.setAttribute("aria-labelledby", id + "-" + field);
-      const rows = node("div", "hsk-sheet-rows");
-      cells[field] = Array.from({ length }, (_, row) => {
-        const line = node("div", "hsk-sheet-row");
-        const place = text + " (" + english + "), digit " + (row + 1) + " of " + length;
-        const cell = node("input", "hsk-sheet-cell");
-        Object.assign(cell, { type: "text", inputMode: "numeric", maxLength: 2, autocomplete: "off", value: state[field][row] });
-        cell.dataset.field = field;
-        cell.dataset.row = row;
-        cell.setAttribute("aria-label", place + ": write the digit");
-        const bubbles = node("span", "hsk-sheet-bubbles");
-        bubbles.setAttribute("role", "radiogroup");
-        bubbles.setAttribute("aria-label", place);
-        bubbles.dataset.value = state[field][row];
-        for (let digit = 0; digit <= 9; digit++) {
-          const item = bubble(id + "-" + field + "-" + row, String(digit), String(digit));
-          item.querySelector("input").checked = state[field][row] === String(digit);
-          bubbles.append(item);
-        }
-        line.append(cell, bubbles);
-        rows.append(line);
+      const box = group(field, text + " (" + english + ")");
+      const positions = head[field];
+      cells[field] = positions.write.map((rect, row) => {
+        const label = english + ", digit " + (row + 1) + " of " + length;
+        const cell = entry(box, field, rect, label, state[field][row], row);
+        const marks = node("div");
+        marks.setAttribute("role", "radiogroup");
+        marks.setAttribute("aria-label", label);
+        box.append(marks);
+        cell.bubbles = Array.from({ length: 10 }, (_, digit) =>
+          bubble(marks, field, digitMark(positions, row, digit), String(digit), String(digit), row));
         return cell;
       });
-      box.append(label(text, english, id + "-" + field), rows);
-      return box;
     }
+
+    function choiceBox(field) {
+      const [text, english, options] = SHEET_CHOICES[field](level);
+      const box = group(field, text + " (" + english + ")", "radiogroup");
+      choices[field] = options.map(([words, meaning], index) => {
+        const value = String(index + 1);
+        return bubble(box, field, head[field][value], value, words + " (" + meaning + ")");
+      });
+    }
+
+    const early = Number(level) <= 2;
+    digitBox("roll");
+    digitBox("age");
+    if (early) choiceBox("heritage");
+    digitBox("nationality");
+    choiceBox("gender");
+    digitBox("centre");
+    if (!early) choiceBox("heritage");
+    choiceBox("study");
+
     function setDigit(field, row, digit) {
       state[field][row] = digit;
-      const cell = cells[field][row];
-      if (cell.value !== digit) cell.value = digit;
-      const group = cell.nextElementSibling;
-      group.dataset.value = digit;
-      for (const input of group.querySelectorAll("input")) input.checked = input.value === digit;
-      changed();
+      const { input, ink, bubbles } = cells[field][row];
+      if (input.value !== digit) input.value = digit;
+      ink.textContent = digit;
+      for (const mark of bubbles) mark.checked = mark.value === digit;
     }
 
-    function choiceBox(field, asked) {
-      const [text, english, options] = SHEET_CHOICES[field](level);
-      const box = node("div", "hsk-sheet-box hsk-sheet-choice" + (asked ? " hsk-sheet-ask" : ""));
-      box.dataset.field = field;
-      const group = node("div", "hsk-sheet-options");
-      group.setAttribute("role", "radiogroup");
-      group.setAttribute("aria-labelledby", id + "-" + field);
-      group.dataset.value = state[field];
-      options.forEach(([words, meaning], index) => {
-        const item = bubble(id + "-" + field, String(index + 1), words + " (" + meaning + ")", words);
-        item.querySelector("input").checked = state[field] === String(index + 1);
-        group.append(item);
-      });
-      box.append(label(text, english, id + "-" + field), group);
-      return box;
-    }
-
-    const leaf = node("article", "hsk-sheet-leaf");
-    leaf.lang = "zh-Hans";
-    leaf.setAttribute("aria-label", "Answer sheet: your details");
-    const title = node("header", "hsk-sheet-title");
-    title.append(node("p", "hsk-sheet-name", "新汉语水平考试"),
-      node("h3", "hsk-sheet-level", "HSK（" + (HSKTest.CHINESE_LEVELS?.[level] ?? level) + "级）答题卡"));
-    // HSK 1 and 2 ask the two questions side by side under the numbers; from HSK 3 the time spent
-    // learning runs the sheet's width under the rest.
-    const early = Number(level) <= 2;
-    const study = choiceBox("study", true);
-    study.classList.add(early ? "hsk-sheet-study-box" : "hsk-sheet-study");
-    const left = node("div", "hsk-sheet-col");
-    left.append(nameBox, digitBox("roll"), digitBox("age"), ...(early ? [choiceBox("heritage", true)] : []));
-    const right = node("div", "hsk-sheet-col");
-    right.append(digitBox("nationality"), choiceBox("gender"), digitBox("centre"), early ? study : choiceBox("heritage", true));
-    const grid = node("div", "hsk-sheet-grid");
-    grid.append(left, right);
-    leaf.append(title, grid, ...(early ? [] : [study]));
-
-    // Writing a digit marks its bubble and moves on down the column; the arrows and Backspace walk it.
-    leaf.addEventListener("input", (event) => {
+    // Writing a digit marks its bubble and advances to the next row.
+    face.addEventListener("input", (event) => {
       const cell = event.target.closest(".hsk-sheet-cell");
       if (!cell) return;
       const { field } = cell.dataset;
       const row = Number(cell.dataset.row);
       const digit = cell.value.match(/\d/g)?.pop() ?? "";
-      cell.value = digit;
       setDigit(field, row, digit);
-      if (digit) cells[field][row + 1]?.focus();
+      changed();
+      if (digit) cells[field][row + 1]?.input.focus();
     });
-    leaf.addEventListener("keydown", (event) => {
+    face.addEventListener("keydown", (event) => {
+      if (event.key === " " && event.target.matches(".hsk-sheet-bubble")) {
+        event.preventDefault();
+        if (!event.repeat) event.target.click();
+        return;
+      }
       const cell = event.target.closest(".hsk-sheet-cell");
       if (!cell) return;
       const column = cells[cell.dataset.field];
@@ -459,46 +526,41 @@
       const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
       if (step) {
         event.preventDefault();
-        column[row + step]?.focus();
+        column[row + step]?.input.focus();
       } else if (event.key === "Backspace" && !cell.value && row > 0) {
         event.preventDefault();
-        column[row - 1].focus();
+        column[row - 1].input.focus();
         setDigit(cell.dataset.field, row - 1, "");
+        changed();
       }
     });
-    leaf.addEventListener("focusin", (event) => {
+    face.addEventListener("focusin", (event) => {
       if (event.target.matches(".hsk-sheet-cell")) event.target.select();
     });
-    // A bubble marked again is erased, as on the answer sheet itself.
-    leaf.addEventListener("click", (event) => {
-      const input = event.target.closest(".hsk-bubble input");
+    // Selecting a marked bubble again erases it.
+    face.addEventListener("click", (event) => {
+      const input = event.target.closest(".hsk-sheet-bubble");
       if (!input) return;
-      const group = input.closest("[role=radiogroup]");
-      const value = group.dataset.value === input.value ? "" : input.value;
-      const cell = group.previousElementSibling;
-      if (cell?.matches(".hsk-sheet-cell")) {
-        setDigit(cell.dataset.field, Number(cell.dataset.row), value);
-        return;
+      const { field, row } = input.dataset;
+      if (row != null) {
+        setDigit(field, Number(row), state[field][row] === input.value ? "" : input.value);
+      } else {
+        const value = state[field] === input.value ? "" : input.value;
+        state[field] = value;
+        for (const mark of choices[field]) mark.checked = mark.value === value;
       }
-      const { field } = group.parentElement.dataset;
-      state[field] = value;
-      group.dataset.value = value;
-      if (!value) input.checked = false;
       changed();
     });
 
-    // A number put in from outside the sheet (the nationality code, from a list of countries): each
-    // digit written in its row's box and marked among its bubbles, as if entered on the sheet.
     function fill(field, value) {
       if (!cells[field]) return;
       const digits = String(value ?? "");
-      cells[field].forEach((_, row) => setDigit(field, row, /\d/.test(digits[row] ?? "") ? digits[row] : ""));
+      cells[field].forEach((_, row) => setDigit(field, row, /^\d$/.test(digits[row] ?? "") ? digits[row] : ""));
+      changed();
     }
 
-    const wrapper = node("div", "hsk-sheet");
-    wrapper.append(leaf);
-    container.replaceChildren(wrapper);
-    return { values: snapshot, fill };
+    container.replaceChildren(crop);
+    return { fill };
   }
 
   Object.assign(HSKTest, { renderAnswerSheet, renderSheetHead, studyBubble });

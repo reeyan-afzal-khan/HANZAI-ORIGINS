@@ -544,29 +544,22 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
           <div class="exam-prepare-side">
           <aside class="exam-prepare-panel" aria-labelledby="exam-prepare-title">
             <h2 id="exam-prepare-title">Fill in your details</h2>
-            <p>As in the exam room, you have five minutes to fill in the top of your answer sheet and read the cover of the test booklet. Write each number a digit to a row, or mark its bubbles. The listening recording starts by itself when the time is up, if your details are in.</p>
-            <!-- What each box at the top of the sheet asks, a line each, since the
-                 sheet itself is in Chinese only. The nationality code is the
-                 HSK's own number for a country, which nobody knows by heart, so
-                 a list of countries fills it in (exam.js; the codes are in
-                 data/tests/assets/nationalities.js). -->
+            <p>Fill in the sheet and read the booklet cover. Write one digit per row or mark its bubble. Listening starts when time is up and your details are complete.</p>
             <dl class="exam-fields">
-              <div><dt><span lang="zh-Hans">姓名</span> Name</dt><dd>Your name, as on your ID.</dd></div>
-              <div><dt><span lang="zh-Hans">序号</span> Candidate no.</dt><dd>Copy it from your admission ticket below.</dd></div>
-              <div><dt><span lang="zh-Hans">年龄</span> Age</dt><dd>Two digits, such as 09 or 25.</dd></div>
-              <div><dt><span lang="zh-Hans">国籍</span> Nationality</dt><dd>The HSK’s own three-digit code for your country, not its phone code. Choose your country to fill it in:</dd>
+              <div><dt><span lang="zh-Hans">姓名</span> Name</dt><dd>As shown on your ID</dd></div>
+              <div><dt><span lang="zh-Hans">年龄</span> Age</dt><dd>Two digits (e.g. 09)</dd></div>
+              <div><dt><span lang="zh-Hans">国籍</span> Nationality</dt><dd>Three-digit HSK code</dd>
                 <dd class="exam-field-wide"><select class="exam-nation-pick" id="exam-nation-pick" aria-label="Your country, to fill in its nationality code"><option value="">Choose your country</option></select></dd></div>
-              <div><dt><span lang="zh-Hans">性别</span> Gender</dt><dd><span lang="zh-Hans">男</span> male, <span lang="zh-Hans">女</span> female.</dd></div>
-              <div><dt><span lang="zh-Hans">考点</span> Test centre</dt><dd>Copy it from your admission ticket below.</dd></div>
-              <div><dt lang="zh-Hans">你是华裔吗？</dt><dd>Of Chinese heritage? <span lang="zh-Hans">是</span> yes, <span lang="zh-Hans">不是</span> no.</dd></div>
-              <div><dt lang="zh-Hans">学习汉语的时间</dt><dd>How long you’ve learned Chinese: mark the span you’re in.</dd></div>
+              <div><dt><span lang="zh-Hans">性别</span> Gender</dt><dd><span lang="zh-Hans">男</span> Male · <span lang="zh-Hans">女</span> Female</dd></div>
+              <div><dt lang="zh-Hans">你是华裔吗？</dt><dd>Chinese heritage? <span lang="zh-Hans">是</span> Yes · <span lang="zh-Hans">不是</span> No</dd></div>
+              <div><dt lang="zh-Hans">学习汉语的时间</dt><dd>Time learning Chinese</dd></div>
             </dl>
             <!-- The admission ticket's numbers, to copy onto the sheet: drawn for
                  the first test and kept (test.js HSKTest.ticket). -->
             <section class="exam-ticket" aria-labelledby="exam-ticket-title">
-              <h3 id="exam-ticket-title">Your admission ticket <span lang="zh-Hans">准考证</span></h3>
+              <h3 id="exam-ticket-title">Copy from your admission ticket <span lang="zh-Hans">准考证</span></h3>
               <dl>
-                <div><dt><span lang="zh-Hans">序号</span> Candidate number</dt><dd id="exam-ticket-roll"></dd></div>
+                <div><dt><span lang="zh-Hans">序号</span> Candidate no.</dt><dd id="exam-ticket-roll"></dd></div>
                 <div><dt><span lang="zh-Hans">考点</span> Test centre</dt><dd id="exam-ticket-centre"></dd></div>
               </dl>
             </section>
@@ -574,12 +567,7 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
           </aside>
           <aside class="exam-prepare-panel exam-prepare-go" aria-labelledby="exam-rules-title">
             <h3 id="exam-rules-title">During the test</h3>
-            <ul class="exam-rules">
-              <li>The recording plays once. Mark your answers on the answer sheet as you listen.</li>
-              <li id="exam-rule-transfer"></li>
-              <li>Each section is timed and closes by itself. You can’t go back to an earlier section.</li>
-              <li>Leaving the page or cancelling discards the test.</li>
-            </ul>
+            <p>The recording plays once. Mark answers as you listen. <span id="exam-rule-transfer"></span> Timed sections lock when they end. Leaving this page or cancelling discards the test.</p>
             <button class="exam-button" type="button" id="exam-begin">
               <svg class="icon" aria-hidden="true"><use href="#icon-listening"/></svg> Start listening now
             </button>
@@ -593,7 +581,7 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
               <header class="exam-pane-heading">
                 <div class="exam-pane-title">
                   <h2 id="exam-head-title">Answer sheet</h2>
-                  <p>Fill in the top</p>
+                  <p>Fill in the top<span class="exam-sheet-swipe">. Scroll sideways to reach all fields.</span></p>
                 </div>
               </header>
               <div class="exam-paper-scroll" id="exam-sheet-head" translate="no"></div>

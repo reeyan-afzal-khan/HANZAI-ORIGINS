@@ -274,19 +274,18 @@ HSKTest.nationalities = () => {
   }
   return nationalityList;
 };
-/* Fills a <select> with them, once: "Pakistan 巴基斯坦 · 506", the code its
-   value. Then it shows the country the code given belongs to, where only one
-   does: the handbook gives 540 to two. */
-HSKTest.fillNationalities = (select, code) => HSKTest.nationalities().then(rows => {
+/* Read the current code after loading so entries made while waiting are reflected. */
+HSKTest.fillNationalities = (select, currentCode) => HSKTest.nationalities().then(rows => {
   if(select.options.length < 2){
     select.append(...rows.map(([value, zh, en]) => new Option(`${en} ${zh} · ${value}`, value)));
   }
-  if(code !== undefined) HSKTest.showNationality(select, code);
+  HSKTest.showNationality(select, currentCode());
   return select;
 });
 HSKTest.showNationality = (select, code) => {
   const digits = String(code ?? "").trim();
   const matches = [...select.options].filter(o => digits && o.value === digits);
+  select.options[0].textContent = matches.length > 1 ? `Code ${digits} is shared. Choose your country` : "Choose your country";
   if(matches.length === 1) matches[0].selected = true;
   else if(!matches.includes(select.selectedOptions[0])) select.value = "";
 };
@@ -315,8 +314,9 @@ function paintAutofill(){
   /* The list of countries is fetched once Settings is open with auto-fill on,
      not with the page. */
   const pick = $("#af-nationality-pick");
-  if(on && S.view === "settings") HSKTest.fillNationalities(pick, sheet.nationality).catch(() => {});
-  else if(pick.options.length > 1) HSKTest.showNationality(pick, sheet.nationality);
+  const nationality = $("#af-nationality");
+  if(on && S.view === "settings") HSKTest.fillNationalities(pick, () => nationality.value).catch(() => {});
+  else if(pick.options.length > 1) HSKTest.showNationality(pick, nationality.value);
   $("#af-ticket").textContent = /^\d{5}$/.test(stored.roll || "")
     ? `Your candidate number (序号) ${stored.roll} and test centre (考点) ${stored.centre} are filled in too: they were given to you for your first test and stay yours.`
     : "Your candidate number (序号) and test centre (考点) are given to you when you begin your first test, and filled in too.";
@@ -330,14 +330,12 @@ $("#sw-exam-autofill").addEventListener("click", e => {
 /* Each field as it is typed: digits only in the numbers. A country chosen
    puts its code in the nationality field; a code typed shows its country. */
 $("#exam-autofill").addEventListener("input", e => {
-  if(e.target.matches("#af-nationality-pick")){
-    if(!e.target.value) return;
-    $("#af-nationality").value = e.target.value;
-  }
+  const nationality = $("#af-nationality"), pick = $("#af-nationality-pick");
+  if(e.target === pick) nationality.value = pick.value;
   if(e.target.matches("#af-age, #af-nationality")) e.target.value = e.target.value.replace(/\D/g, "");
-  if(e.target.matches("#af-nationality")) HSKTest.showNationality($("#af-nationality-pick"), e.target.value);
+  if(e.target === nationality || e.target === pick) HSKTest.showNationality(pick, nationality.value);
   const sheet = HSKTest.cleanSheet({
-    name: $("#af-name").value, age: $("#af-age").value, nationality: $("#af-nationality").value,
+    name: $("#af-name").value, age: $("#af-age").value, nationality: nationality.value,
     gender: $("#af-gender").value, heritage: $("#af-heritage").value, months: $("#af-study").value,
   });
   setTestSetting("sheet", sheet);
