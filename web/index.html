@@ -18,7 +18,7 @@
 <link rel="icon" href="./icons/icon-192.png?v=logo1" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=logo1" sizes="180x180">
 <title>HANZAI-ORIGINS</title>
-<link rel="stylesheet" href="./styles.css?v=e828103d83db">
+<link rel="stylesheet" href="./styles.css?v=05ce1ab87fd3">
 <!-- The web faces are wanted, not needed: every stack falls through to a
      face the device has. So the request must never hold the page — on a
      phone with a slow or absent connection a blocking stylesheet from
@@ -31,8 +31,8 @@
 <!-- The palettes and the background textures, compiled from themes/ by
      `npm run themes`. Loaded before the stamp below so it can tell a theme
      that still exists from one that has been retired. -->
-<link rel="stylesheet" href="./themes/skins.css?v=e828103d83db">
-<script src="./themes/themes.js?v=e828103d83db"></script>
+<link rel="stylesheet" href="./themes/skins.css?v=05ce1ab87fd3">
+<script src="./themes/themes.js?v=05ce1ab87fd3"></script>
 
 <script>
 /* Stamp the saved theme and texture before first paint, so a light palette
@@ -101,7 +101,7 @@ window.boom = function(what, detail){
    server and the scripts from its cache, and the new page ran on the old
    build's code, which stopped at the first thing it looked for that the page
    no longer had. */
-var PAGE_BUILD = "e828103d83db";
+var PAGE_BUILD = "05ce1ab87fd3";
 /* Updates must not depend on boot.js reaching its final line. A broken old
    app still needs to install the worker that repairs it. */
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
@@ -435,6 +435,11 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
             <b id="lbl-rdsize" style="font-variant-numeric:tabular-nums">21px</b>
           </div>
           <input type="range" id="r-rdsize" min="15" max="34" step="1" style="width:100%" aria-label="Text size">
+          <div class="row">
+            <label for="r-rdspacing"><b>Line spacing</b></label>
+            <b id="lbl-rdspacing" style="font-variant-numeric:tabular-nums">100%</b>
+          </div>
+          <input type="range" id="r-rdspacing" min="75" max="150" step="5" value="100" style="width:100%" aria-valuetext="100%">
           <div class="row">
             <div><b>Animate page turns</b></div>
             <button class="sw" id="sw-turn" aria-pressed="true" aria-label="Animate page turns"></button>
@@ -988,26 +993,26 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
 </dialog>
 <!-- The consent check, before a conversation goes past sensitivity 3. -->
 
-<script src="./js/web-engine.js?v=e828103d83db"></script>
-<script src="./vendor/hanzi-writer.min.js?v=e828103d83db"></script>
-<script src="./js/profile.js?v=e828103d83db"></script>
-<script src="./js/core.js?v=e828103d83db"></script>
-<script src="./js/store.js?v=e828103d83db"></script>
-<script src="./js/study.js?v=e828103d83db"></script>
-<script src="./js/browse.js?v=e828103d83db"></script>
-<script src="./js/tree.js?v=e828103d83db"></script>
-<script src="./js/learning.js?v=e828103d83db"></script>
-<script src="./js/quests.js?v=e828103d83db"></script>
-<script src="./js/radicals.js?v=e828103d83db"></script>
-<script src="./js/navigation.js?v=e828103d83db"></script>
-<script src="./js/epub.js?v=e828103d83db"></script>
-<script src="./vendor/opencc.min.js?v=e828103d83db"></script>
-<script src="./js/segment.js?v=e828103d83db"></script>
-<script src="./js/reader.js?v=e828103d83db"></script>
-<script src="./js/test.js?v=e828103d83db"></script>
-<script src="./js/settings.js?v=e828103d83db"></script>
-<script src="./js/boot.js?v=e828103d83db"></script>
-<script src="./js/native.js?v=e828103d83db"></script>
+<script src="./js/web-engine.js?v=05ce1ab87fd3"></script>
+<script src="./vendor/hanzi-writer.min.js?v=05ce1ab87fd3"></script>
+<script src="./js/profile.js?v=05ce1ab87fd3"></script>
+<script src="./js/core.js?v=05ce1ab87fd3"></script>
+<script src="./js/store.js?v=05ce1ab87fd3"></script>
+<script src="./js/study.js?v=05ce1ab87fd3"></script>
+<script src="./js/browse.js?v=05ce1ab87fd3"></script>
+<script src="./js/tree.js?v=05ce1ab87fd3"></script>
+<script src="./js/learning.js?v=05ce1ab87fd3"></script>
+<script src="./js/quests.js?v=05ce1ab87fd3"></script>
+<script src="./js/radicals.js?v=05ce1ab87fd3"></script>
+<script src="./js/navigation.js?v=05ce1ab87fd3"></script>
+<script src="./js/epub.js?v=05ce1ab87fd3"></script>
+<script src="./vendor/opencc.min.js?v=05ce1ab87fd3"></script>
+<script src="./js/segment.js?v=05ce1ab87fd3"></script>
+<script src="./js/reader.js?v=05ce1ab87fd3"></script>
+<script src="./js/test.js?v=05ce1ab87fd3"></script>
+<script src="./js/settings.js?v=05ce1ab87fd3"></script>
+<script src="./js/boot.js?v=05ce1ab87fd3"></script>
+<script src="./js/native.js?v=05ce1ab87fd3"></script>
 <script>
 /* Everything above has run. Scripts from another build that happened not to
    throw are still the wrong scripts for this page (see heal, in <head>). */

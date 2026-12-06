@@ -544,14 +544,26 @@ $("#sw-dim").onclick = () => {
   S.readDim = !S.readDim; save();
   paintReaderControls(); repaintAnnotations();
 };
-let sizeTimer = 0;
+let readerLayoutTimer = 0;
+function repaginateReaderSoon(){
+  clearTimeout(readerLayoutTimer);
+  readerLayoutTimer = setTimeout(() => {
+    if(!R.book) return;
+    riffleDrop();
+    if(TURN.leaf) dropLeaf();
+    paginate();
+  }, 120);
+}
 $("#r-rdsize").addEventListener("input", e => {
   S.readSize = +e.target.value; save();
   $("#lbl-rdsize").textContent = `${S.readSize}px`;
   $("#rd-prose").style.setProperty("--rd-size", `${S.readSize}px`);
-  /* The pages are cut again once the slider rests. */
-  clearTimeout(sizeTimer);
-  sizeTimer = setTimeout(() => { if(R.book) paginate(); }, 120);
+  repaginateReaderSoon();
+});
+$("#r-rdspacing").addEventListener("input", e => {
+  S.readLineSpacing = +e.target.value; save();
+  paintReaderSpacing();
+  repaginateReaderSoon();
 });
 $("#rd-contents").onclick = () => showContents();
 $("#rd-analyse").onclick = () => safely("read through the text", openAnalysis);
@@ -967,6 +979,7 @@ applyTextScale();
 applyFonts();
 paintReadScript();
 $("#r-rdsize").value = S.readSize;
+paintReaderSpacing();
 setupFolds();
 
 /* An install from before profiles gets a record for the deck it already has;

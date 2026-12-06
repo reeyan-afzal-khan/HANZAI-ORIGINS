@@ -2176,7 +2176,17 @@ function paintReaderControls(){
   host.classList.toggle("ruby", !!S.readRuby);
   host.style.setProperty("--rd-size", `${S.readSize}px`);
   $("#lbl-rdsize").textContent = `${S.readSize}px`;
+  paintReaderSpacing();
   sizeReader();
+}
+
+function paintReaderSpacing(){
+  const slider = $("#r-rdspacing");
+  slider.value = S.readLineSpacing;
+  const label = `${slider.value}%`;
+  slider.setAttribute("aria-valuetext", label);
+  $("#lbl-rdspacing").textContent = label;
+  $("#rd-prose").style.setProperty("--rd-line-scale", +slider.value / 100);
 }
 
 function legendHTML(){
@@ -2804,7 +2814,7 @@ const WARM = {leaves: {}, key: "", timer: 0};
 
 function warmKey(){
   const host = $("#rd-prose");
-  return [R.chapter, R.page, R.per, R.colW, R.gap, S.readRuby, S.readTint, S.readMark, S.readSize,
+  return [R.chapter, R.page, R.per, R.colW, R.gap, S.readRuby, S.readTint, S.readMark, S.readSize, S.readLineSpacing,
           S.fontZh, S.readScript, S.readTurn, host ? host.clientWidth : 0, host ? host.clientHeight : 0].join(":");
 }
 function dropWarm(){

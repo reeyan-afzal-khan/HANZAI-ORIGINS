@@ -2161,7 +2161,8 @@ body.immersive .wrap{padding:8px 10px 10px;--wrap-y:18px;gap:9px}
  * phone and the wide layout and changes as the panels open. */
 .prose{--rd-size:21px;width:100%;margin:0;position:relative;
   font-family:var(--font-zh);font-size:var(--rd-size);
-  line-height:2.05;color:var(--ink);letter-spacing:.01em;
+  --rd-leading:calc(2.05 * var(--rd-line-scale,1));
+  line-height:var(--rd-leading);color:var(--ink);letter-spacing:.01em;
   flex:1;min-height:0;
   overflow:hidden;padding:0}
 /* The chapter in columns the height of the page; the transform slides the
@@ -2191,7 +2192,7 @@ body.immersive .wrap{padding:8px 10px 10px;--wrap-y:18px;gap:9px}
   color:var(--ink-soft);text-indent:0}
 /* Ruby doubles a line's height, so the leading is given back when it is on —
    otherwise the pinyin of one line sits on the characters of the one above. */
-.prose.ruby{line-height:2.7}
+.prose.ruby{line-height:calc(var(--rd-leading) + .65)}
 .prose rt{font-size:.38em;font-style:italic;color:var(--muted);font-weight:400;
   letter-spacing:0;font-family:var(--font-text)}
 /* Reading a word aloud means reading it as a word, so a per-character reading

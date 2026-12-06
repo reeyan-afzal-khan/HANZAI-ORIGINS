@@ -15,7 +15,7 @@ const APP_VERSION = "1.28.0";
 /* Which build of it: a hash of everything shipped, stamped by scripts/build.mjs
    into this, index.html and sw.js alike — the page checks it is running its
    own build's code (index.html, heal). A working copy says __BUILD__. */
-const APP_BUILD = "e828103d83db";
+const APP_BUILD = "05ce1ab87fd3";
 const BUILT = !APP_BUILD.startsWith("__");
 
 /* The themes. Each lives as a JSON file in themes/skins/ and reaches the page
@@ -74,7 +74,7 @@ let S = {
   /* The reading surface. Colouring by HSK level is the default because it is
      the thing the reader cannot get anywhere else; pinyin over every word is
      not, because it is a crutch that stops you reading the characters. */
-  readTint:"level", readMark:"text", readRuby:false, readDim:false, readSize:21, readScript:"simplified",
+  readTint:"level", readMark:"text", readRuby:false, readDim:false, readSize:21, readLineSpacing:100, readScript:"simplified",
   /* How a page turns: "curl" (the leaf swings on its spine), "slide", or
      "none". Swiping is on regardless; this is only how the turn is drawn. */
   readTurn:"curl",
