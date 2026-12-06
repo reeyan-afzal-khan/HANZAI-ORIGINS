@@ -2142,7 +2142,6 @@ function paintReaderControls(){
   $("#rd-tint-btn").classList.toggle("on", tinted);
   $$("#rd-mark button").forEach(b =>
     b.setAttribute("aria-pressed", String(b.dataset.mark === S.readMark)));
-  $("#sw-ruby").setAttribute("aria-pressed", String(!!S.readRuby));
   /* The turn: a switch for whether, a pair for how. Off remembers the how. */
   const animated = S.readTurn !== "none";
   const style = animated ? S.readTurn : (S.readTurnStyle || "curl");
@@ -2153,9 +2152,6 @@ function paintReaderControls(){
   $("#sw-scrub").setAttribute("aria-pressed", String(S.readScrub !== false));
   const scrub = $(".rd-scrub");
   if(scrub) scrub.hidden = S.readScrub === false;
-  /* Pinyin has two controls — the button in the bar and the switch in the
-     settings panel — because it is the one people reach for mid-page. They are
-     one setting, so both are painted from it rather than from each other. */
   $("#rd-ruby-btn").setAttribute("aria-pressed", String(!!S.readRuby));
   $("#rd-ruby-btn").classList.toggle("on", !!S.readRuby);
   const key = $("#rd-legend"), keyed = S.readTint !== "off";

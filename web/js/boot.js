@@ -538,7 +538,6 @@ $("#rd-tint-btn").onclick = () => {
   paintReaderControls();
   repaintAnnotations();
 };
-$("#sw-ruby").onclick = () => toggleRuby(!S.readRuby);
 $("#rd-ruby-btn").onclick = () => toggleRuby(!S.readRuby);
 $("#sw-dim").onclick = () => {
   S.readDim = !S.readDim; save();
