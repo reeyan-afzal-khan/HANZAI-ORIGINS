@@ -43,16 +43,13 @@
    characters it can show (.build/tools/build-fonts.py, fonts/LICENSES.txt); a
    file is fetched only when a reader picks the face, and a character the
    subset lacks falls through to the next face in the stack, glyph by glyph.
-   The Kai is the app's own file on every device — the same AR PL UKai
-   everywhere, never a device's idea of "楷体" — so it names no local face.
-   The few characters it lacks that the app shows, rare components from the
-   character breakdowns, come from a second file cut from LXGW WenKai, so that
-   they are a Kai too; its unicode-range is what that file holds, so it is
-   fetched only when one of them is on screen. The FangSong asks for the
+   Arphic KaitiM GB is the primary printed Kai. AR PL UKai and the LXGW
+   WenKai supplement fill gaps in its coverage. The supplement's unicode-range
+   makes the browser fetch it only for the characters it holds. The FangSong asks for the
    device's own first and the bundled face stands in. Huiwen Mincho and the
    rounded face, Resource Han Rounded, are faces no device has: each draws the
    picker's sample from a file of a few glyphs, so that opening Settings does
-   not fetch the whole face. build-fonts.py writes the three unicode-ranges. */
+   not fetch the whole face. build-fonts.py writes the unicode-ranges. */
 @font-face{font-family:"HSKKER Kai";font-weight:400;font-display:swap;
   src:url(./fonts/hskker-kai.woff2) format("woff2")}
 @font-face{font-family:"HSKKER Kai";font-weight:400;font-display:swap;
@@ -61,6 +58,8 @@
     U+536A,U+5383,U+53B7,U+53BD,U+53D5,U+555A,U+5724,U+573C,U+590B,U+5C17,U+5C5A,U+5DF8,U+5E00,
     U+65C9,U+6637,U+67BC,U+6B68,U+6BB8,U+72BE,U+7550,U+7680,U+7683,U+7F59,U+80B0,U+81FD,U+8C59,
     U+96BA,U+97E4}
+@font-face{font-family:"HSKKER Kai GB";font-weight:400;font-display:swap;
+  src:url(./fonts/hskker-kai-gb.woff2) format("woff2")}
 @font-face{font-family:"HSKKER FangSong";font-weight:400;font-display:swap;
   src:local("FangSong"),local("仿宋"),local("STFangsong"),local("FangSong_GB2312"),
       url(./fonts/hskker-fangsong.woff2) format("woff2")}
@@ -2066,6 +2065,8 @@ body.immersive .wrap{padding:8px 10px 10px;--wrap-y:18px;gap:9px}
 .rdtools .row{padding:8px 0}
 .rdtools .row p{margin:2px 0 0;font-size:11px;color:var(--muted);line-height:1.4}
 .rdtools .row b{font-size:12.5px}
+.read-appearance-select{width:min(63%,15rem);min-width:0;padding:7px 9px;font:inherit;font-size:13px;
+  color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:7px}
 .rdtools .seg{margin:6px 0 4px}
 .rd-tips{margin:10px 0 0;padding:10px 0 0 16px;border-top:1px solid var(--line);display:grid;gap:4px;font-size:11.5px;line-height:1.4;color:var(--muted)}
 .rd-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
@@ -3751,26 +3752,31 @@ body.immersive .app-header{display:none}
 .ct-adventure-tools{position:absolute;z-index:5;left:12px;bottom:12px;display:flex;gap:8px;max-width:calc(100% - 24px)}
 .ct-adventure-tools > button{min-height:40px;padding:10px 14px;background:var(--surface);box-shadow:var(--shadow);color:var(--ink);font-weight:600}
 .quest-parts span{display:inline-block;padding:5px 9px;border:1px solid var(--line);border-radius:6px;margin:4px}
-#quest{width:min(580px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);overflow:auto}
+#quest{width:min(580px,calc(100vw - 24px));height:min(720px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);
+  padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);overflow:hidden}
 #quest::backdrop{background:#0009}
-.quest-shell{padding:24px}
+.quest-shell{height:100%;display:flex;flex-direction:column;padding:24px}
+#quest-body{flex:1;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
 .quest-shell header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .quest-shell h2{font-size:23px;margin:6px 0 18px}
 .quest-progress{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px}
 .quest-progress span{color:var(--muted)}
 .quest-progress progress{width:100%;height:7px;accent-color:var(--acc)}
-.quest-steps{list-style:none;display:flex;gap:8px;padding:0;margin:22px 0;font-size:12px}
-.quest-steps li{flex:1;border-bottom:2px solid var(--line);padding:0 0 10px;color:var(--muted)}
+.quest-steps{list-style:none;display:flex;gap:8px;padding:0;margin:22px 0;font-size:12px;line-height:1.4}
+.quest-steps li{flex:1;min-width:0;min-height:46px;border-bottom:2px solid var(--line);padding:0 0 10px;color:var(--muted)}
+.quest-steps small{display:block}
 .quest-steps .current,.quest-steps .done{color:var(--acc);border-color:var(--acc)}
-#quest-task{text-align:center}
+#quest-task{min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges;
+  text-align:center;overflow-wrap:anywhere}
 .quest-glyph{font-size:76px;line-height:1.5;margin:8px 0}
 .quest-pinyin{font-size:20px}
 #quest-task p{line-height:1.65;color:var(--ink-soft);margin:12px 0 20px}
 #quest-task h3{font-size:18px;line-height:1.5}
-.quest-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
+.quest-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0}
 .quest-choices button{min-height:60px;white-space:normal;line-height:1.5;padding:12px}
-.quest-note{font-size:11px;line-height:1.6;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;margin-top:24px}
-#quest-writer{width:240px;height:240px;margin:16px auto;background:var(--surface-2);border:1px solid var(--line);border-radius:12px}
+.quest-note{font-size:11px;line-height:1.6;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin:12px 0 0}
+#quest-writer{width:min(240px,100%);aspect-ratio:1;margin:16px auto;background:var(--surface-2);border:1px solid var(--line);border-radius:12px}
+#quest-writer svg{display:block;width:100%;height:100%}
 #quest-task > button{margin:4px}
 .character-guide{text-align:left;border-top:1px solid var(--line);margin:16px 0;padding-top:14px}
 .character-guide summary,.dictionary-note summary{cursor:pointer;font-size:13px;font-weight:600;line-height:1.5;padding:4px 0}
@@ -3781,13 +3787,7 @@ body.immersive .app-header{display:none}
 .dictionary-note{margin:14px 0}
 .ct-static-glyph{display:grid;place-items:center;width:104px;height:104px;font-size:72px;line-height:1;color:var(--acc)}
 #ct-insp .ct-i-acts .btn{flex:1;justify-content:center}
-.quest-route{padding-top:16px;margin-top:20px;border-top:1px solid var(--line);text-align:left}
-.quest-route > b{font-size:12px}
-#quest-task .quest-route p{font-size:12px;margin:8px 0}
-.quest-route > div{display:flex;flex-wrap:wrap;gap:8px}
-.quest-route button{position:relative;min-width:48px;min-height:48px;font-size:24px}
-.quest-route .current{border-color:var(--acc);background:var(--acc-wash)}
-.quest-route small{position:absolute;top:0;right:3px;font-size:11px;color:var(--acc)}
+@media(max-height:520px){#quest{overflow:auto}.quest-shell{height:auto;min-height:100%}#quest-task{overflow:visible}}
 @media(max-width:600px){.quest-shell{padding:18px}.quest-choices{grid-template-columns:1fr}.ct-adventure-tools{left:8px;bottom:8px;gap:6px}.ct-adventure-tools > button{font-size:11px;padding:8px 10px}}
 #main > #v-settings{display:flex;flex-direction:column;align-items:stretch;width:100%;max-width:none;min-height:0;gap:0;padding:16px 0 36px}
 .settings-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
@@ -3809,8 +3809,10 @@ body.immersive .app-header{display:none}
 #v-settings input[type=range]{max-width:100%;margin:10px 0 18px}
 #v-settings .sw{flex:none}
 #v-settings .fontpick{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0 28px}
-#v-settings .fontcard{padding:18px;gap:5px;border-radius:10px;box-shadow:none}
-#v-settings .fontcard .fsample{font-size:30px;line-height:1.6;letter-spacing:.05em;margin-bottom:8px}
+#v-settings .fontcard{min-width:0;container-type:inline-size;overflow-wrap:anywhere;
+  padding:18px;gap:5px;border-radius:10px;box-shadow:none}
+#v-settings .fontcard .fsample{max-width:100%;padding-left:0;white-space:normal;font-size:24px;
+  font-size:clamp(18px,17cqi,30px);line-height:1.5;margin-bottom:8px}
 #v-settings .fontcard .fname{font-size:13px}
 #v-settings .fontcard small{line-height:1.45;font-size:11px}
 #v-settings .fontcard[aria-pressed="true"]{border-color:var(--acc);background:var(--acc-wash)}
@@ -3862,7 +3864,6 @@ body.immersive .app-header{display:none}
  #v-settings > .panel{padding:20px 16px}
  #v-settings .fontpick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #v-settings .fontcard{padding:12px 10px}
- #v-settings .fontcard .fsample{font-size:23px;letter-spacing:0}
  #v-settings .row{gap:14px}
  #cgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
  #cgrid .cell{min-height:108px;padding:12px 8px;contain-intrinsic-size:auto 108px}

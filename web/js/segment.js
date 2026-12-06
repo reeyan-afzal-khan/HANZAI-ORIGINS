@@ -253,25 +253,27 @@ function rubyHTML(tok){
   /* A book uses the same few thousand words over and over, and a word's
      ruby cannot change once the lexicon is in, so each is worked out once.
      Nothing is kept before then, while the seams cannot yet be found. */
-  const key = tok.w + "\0" + tok.p;
+  const display = tok.display ?? tok.w;
+  const key = tok.w + "\0" + display + "\0" + tok.p;
   let html = RUBY.get(key);
   if(html === undefined){
-    html = rubyMarkup(tok);
+    html = rubyMarkup(tok, display);
     if(SYLLABLES) RUBY.set(key, html);
   }
   return html;
 }
-function rubyMarkup(tok){
-  const chars = [...tok.w];
-  if(chars.length === 1) return `<ruby>${esc(tok.w)}<rt>${esc(tok.p)}</rt></ruby>`;
+function rubyMarkup(tok, display){
+  const chars = [...display];
+  if(chars.length === 1) return `<ruby>${esc(display)}<rt>${esc(tok.p)}</rt></ruby>`;
 
   let parts = splitPinyin(tok.p, chars.length);
   /* Failing that, each character's own dictionary reading — exact for all but
      the polyphonic ones, and there is nothing better to fall back to. */
-  if(!parts && CHARLEX && chars.every(c => CHARLEX.get(c)?.p))
-    parts = chars.map(c => CHARLEX.get(c).p);
+  const canonical = [...tok.w];
+  if(!parts && canonical.length === chars.length && CHARLEX && canonical.every(c => CHARLEX.get(c)?.p))
+    parts = canonical.map(c => CHARLEX.get(c).p);
 
-  if(!parts) return `<ruby>${esc(tok.w)}<rt>${esc(tok.p)}</rt></ruby>`;
+  if(!parts) return `<ruby>${esc(display)}<rt>${esc(tok.p)}</rt></ruby>`;
   return `<ruby>${chars.map((c, i) =>
     `${esc(c)}<rt>${esc(parts[i] || "")}</rt>`).join("")}</ruby>`;
 }
@@ -300,14 +302,14 @@ function annotateHTML(tokens, opts){
   const n = tokens.length, ranked = !!fam && (mode === "fam" || dim);
   /* Ruby markup is made before anything is packed: splitting a reading
      calls the engine too, which would overwrite its input. */
-  const bodies = ruby ? tokens.map(tok => tok.t !== "x" && tok.p ? rubyHTML(tok) : tok.w) : null;
+  const bodies = tokens.map(tok => ruby && tok.t !== "x" && tok.p ? rubyHTML(tok) : tok.display ?? tok.w);
   let size = 5 * n;
-  for(let i = 0; i < n; i++) size += (bodies ? bodies[i] : tokens[i].w).length;
+  for(let i = 0; i < n; i++) size += bodies[i].length;
   const ptr = webEngine.input(size);
   const input = new Uint16Array(webEngine.memory.buffer, ptr, size);
   let at = 0;
   for(let i = 0; i < n; i++){
-    const tok = tokens[i], body = bodies ? bodies[i] : tok.w, len = body.length, word = tok.t !== "x";
+    const tok = tokens[i], body = bodies[i], len = body.length, word = tok.t !== "x";
     input[at] = word ? ruby && tok.p ? 2 : 1 : 0;
     input[at + 1] = Number(tok.lv) || 0;
     input[at + 2] = word && ranked ? familiarityOf(tok, fam) : 0;

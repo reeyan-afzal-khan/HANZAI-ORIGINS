@@ -89,10 +89,8 @@ function questRender(){
   const task = $("#quest-task");
   if(q.stage === "study"){
     const parts=(c.comp || []).filter(p=>p.c!==c.h);
-    const completed=q.pool.filter(x=>q.stats.unique.has(`${x.h}:write`)).length;
     task.innerHTML = `<div class="quest-glyph hz" lang="zh-Hans">${esc(c.h)}</div><p class="quest-pinyin">${pinyinHTML(c.p)}</p><h3>${esc(questMeaning(c))}</h3>${parts.length ? `<p class="quest-parts">Built from ${parts.map(p=>`<span><b class="hz">${esc(p.c)}</b> ${esc(p.g || "")}</span>`).join(" + ")}</p>` : ""}<p>Say the reading aloud and connect the shape to its meaning. Then try without the hint.</p><button class="btn" id="quest-next">Ready to recognise</button>`;
-    task.insertAdjacentHTML('beforeend',`${characterGuideHTML(c,true)}<div class="quest-route"><b>Your path through this family &amp; its parts</b><p>${completed} of ${q.pool.length} writing quests complete · HSK ${esc(levelLabel(c.lv))}${+c.lv>+S.level ? " · exploring ahead" : ""}</p><div>${[c,...q.pool.filter(x=>x.h!==c.h)].slice(0,6).map(x=>`<button class="ghost hz ${x.h===c.h ? "current" : ""}" data-quest-char="${esc(x.h)}" title="${esc(x.p)} · ${esc(questMeaning(x))}">${esc(x.h)}${q.stats.unique.has(`${x.h}:write`) ? '<small>✦</small>' : ''}</button>`).join('')}</div></div>`);
-    for(const b of task.querySelectorAll('[data-quest-char]')) b.onclick=()=>questStart(b.dataset.questChar);
+    task.insertAdjacentHTML('beforeend', characterGuideHTML(c, true));
     $("#quest-next").onclick = () => { q.stage="recall"; questRender(); };
   } else if(q.stage === "recall"){
     const meaning = questMeaning(c);
@@ -116,7 +114,8 @@ function questRender(){
     };
   } else if(q.stage === "write"){
     task.innerHTML=`<h3>Write ${esc(c.h)} · ${esc(c.p)}</h3><p>Trace each stroke in order. Hints are welcome — every attempt helps.</p><div id="quest-writer"></div><button class="ghost" id="quest-watch">Watch stroke order</button><button class="btn" id="quest-practise">Practise</button><p id="quest-feedback" role="status">Draw in the square to begin.</p>`;
-    const writer=mountWriter("quest-writer",c.h,{mode:"quiz",size:240,onComplete:async mistakes=>{
+    const size = $("#quest-writer").clientWidth;
+    const writer=mountWriter("quest-writer",c.h,{mode:"quiz",size,onComplete:async mistakes=>{
       if(questRun!==q || !$("#quest").open || q.stage!=="write") return;
       q.stage="saving";
       q.gained=await questAward("write",q); q.mistakes=mistakes;

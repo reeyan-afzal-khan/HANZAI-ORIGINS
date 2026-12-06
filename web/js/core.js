@@ -15,7 +15,7 @@ const APP_VERSION = "1.28.0";
 /* Which build of it: a hash of everything shipped, stamped by scripts/build.mjs
    into this, index.html and sw.js alike — the page checks it is running its
    own build's code (index.html, heal). A working copy says __BUILD__. */
-const APP_BUILD = "13c473f4bb22";
+const APP_BUILD = "e828103d83db";
 const BUILT = !APP_BUILD.startsWith("__");
 
 /* The themes. Each lives as a JSON file in themes/skins/ and reaches the page
@@ -74,7 +74,7 @@ let S = {
   /* The reading surface. Colouring by HSK level is the default because it is
      the thing the reader cannot get anywhere else; pinyin over every word is
      not, because it is a crutch that stops you reading the characters. */
-  readTint:"level", readMark:"text", readRuby:false, readDim:false, readSize:21,
+  readTint:"level", readMark:"text", readRuby:false, readDim:false, readSize:21, readScript:"simplified",
   /* How a page turns: "curl" (the leaf swings on its spine), "slide", or
      "none". Swiping is on regardless; this is only how the turn is drawn. */
   readTurn:"curl",
@@ -480,20 +480,10 @@ const FONTS = {
   zh: [
     {id:"noto-serif", name:"Noto Serif SC", note:"Song · 宋体 · the default",
      stack:'"Noto Serif SC",serif', gf:"Noto+Serif+SC:wght@400;500;600"},
-    /* "HSKKER Kai" is AR PL UKai (文鼎PL中楷), cut down, which the app
-       carries: the same Kai on every device, a printed Kai like KaiTi, and
-       the face the stroke animations are drawn from. The few rare components
-       it lacks come from a second file of LXGW WenKai under the same name. A
-       character neither has comes from a whole UKai where the device has
-       one, else from the device's own Kai.
-       "HSKKER FangSong" is the device's own face where it has one and a face
-       shipped with the app where it does not — see the @font-face rules at
-       the top of styles.css. `face` is what applyFonts() asks the browser to
-       load, so a file that cannot be had is reported rather than silent.
-       The id is still "kaiti", from when the Kai was KaiTi, so a saved
-       choice finds it. */
-    {id:"kaiti", name:"AR PL UKai", note:"Kai · 文鼎PL中楷", face:"HSKKER Kai",
-     stack:'"HSKKER Kai","AR PL UKai CN",KaiTi,"Kaiti SC","Kaiti TC",STKaiti,"楷体","Noto Serif SC",serif'},
+    /* The original GB Kai supplies the mainland printed forms. UKai and the
+       WenKai supplement supply characters outside the GB face's coverage. */
+    {id:"kaiti", name:"Arphic KaitiM GB", note:"Printed Kai · 文鼎PL简中楷",
+     face:"HSKKER Kai GB", stack:'"HSKKER Kai GB","HSKKER Kai","Noto Serif SC",serif'},
     {id:"noto-sans", name:"Noto Sans SC", note:"Hei · 黑体",
      stack:'"Noto Sans SC",system-ui,sans-serif', gf:"Noto+Sans+SC:wght@400;500;700"},
     /* "HSKKER Rounded" is Resource Han Rounded, Source Han Sans with every
@@ -537,7 +527,7 @@ const FONTS = {
      stack:'system-ui,-apple-system,"Segoe UI",Roboto'},
   ],
 };
-const fontById = (kind, id) => FONTS[kind].find(f => f.id === id) || FONTS[kind][0];
+const fontById = (kind, id) => FONTS[kind].find(f => f.id === (kind === "zh" && id === "kaiti-tw" ? "kaiti" : id)) || FONTS[kind][0];
 
 /* One stylesheet link per Google family, added the first time it is wanted
    and never twice. Offline the request fails quietly and the stack's next
@@ -577,6 +567,7 @@ function applyFonts(){
   checkFace(zh);
   document.documentElement.style.setProperty("--font-zh", zh.stack);
   document.documentElement.style.setProperty("--font-ui", en.stack);
+  $("#rd-font").value = zh.id;
   $$("#font-zh .fontcard").forEach(b => b.setAttribute("aria-pressed", b.dataset.font === zh.id));
 }
 

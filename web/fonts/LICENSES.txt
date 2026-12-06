@@ -1,7 +1,13 @@
-The Chinese faces bundled with HANZAI-ORIGINS: a Kai, with a second file for the few characters it
-lacks; a FangSong, for devices that have none of their own; Huiwen Mincho; and a rounded face,
+The Chinese faces bundled with HANZAI-ORIGINS: a printed Kai with fallback faces; a FangSong;
+Huiwen Mincho; and a rounded face,
 Resource Han Rounded. Each is cut from a free font to the characters this app can show, renamed
 and converted to WOFF2. The sources, their copyright notices and their licences:
+
+  hskker-kai-gb.woff2 ("HSKKER Kai GB"), cut from
+  AR PL KaitiM GB (文鼎PL简中楷) 2.11, from Debian's fonts-arphic-gkai00mp source
+    (c) Copyright 1994-1999, Arphic Technology Co., Ltd.
+  Changed: HSKKER Kai GB is AR PL KaitiM GB 2.11, cut to the characters HANZAI-ORIGINS can show, renamed and converted to WOFF2 on 2026-12-06 by .build/tools/build-fonts.py.
+  Licensed, as its source is, under the Arphic Public License, copied below.
 
   hskker-kai.woff2 ("HSKKER Kai"), cut from
   AR PL UKai CN (文鼎PL中楷) 0.2.20080216, https://www.freedesktop.org/wiki/Software/CJKUnifonts,

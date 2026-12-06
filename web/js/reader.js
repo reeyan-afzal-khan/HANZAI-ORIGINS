@@ -35,7 +35,7 @@ async function renderRead(){
   /* A sheet left mid-turn by a view change is not part of the page. */
   if(typeof dropLeaf === "function" && TURN.leaf && !TURN.drag) dropLeaf();
   riffleDrop();
-  if(R.book) return paintReader();
+  if(R.book) return paintReader(placeOfPage(R.page, R.pages));
   R.shelf = (await dbAll("books")).sort((a, b) => b.opened - a.opened);
   paintShelf();
 }
@@ -161,6 +161,7 @@ function bookMeasure(host, halve){
 function bookSetter(host, m, spread = "one"){
   const ghost = document.createElement("div");
   ghost.className = host.className;
+  ghost.lang = host.lang;
   ghost.dataset.tint = host.dataset.tint; ghost.dataset.mark = host.dataset.mark; ghost.dataset.spread = spread;
   ghost.style.cssText = host.style.cssText;
   Object.assign(ghost.style, {position: "fixed", left: "-100000px", top: "0", width: `${m.cw}px`, height: `${m.H}px`,
@@ -192,7 +193,7 @@ function bookBlocks(k, b0, b1){
   }
   const opts = readOpts();
   const tpl = document.createElement("template");
-  tpl.innerHTML = R.book.chapters[k].blocks.slice(b0, b1).map((b, n) => blockHTML(b, b0 + n, segment(b.text), opts)).join("");
+  tpl.innerHTML = R.book.chapters[k].blocks.slice(b0, b1).map((b, n) => blockHTML(b, b0 + n, readerSegment(b.text), opts)).join("");
   return [...tpl.content.children];
 }
 /* A paragraph cut at a character: what runs on from it — without the first
@@ -1370,7 +1371,7 @@ function showReader(){
   applyReadFocus();
   const ch = R.book.chapters[R.chapter];
   $("#rd-title").textContent = R.meta.title;
-  $("#rd-chapter").textContent = `${R.chapter + 1} / ${R.book.chapters.length} · ${ch.title}`;
+  $("#rd-chapter").textContent = `${R.chapter + 1} / ${R.book.chapters.length} · ${readSpelling(ch.title)}`;
   clearSelection();
   paintReaderControls();
   /* what was laid out for another section is not measured again */
@@ -1479,7 +1480,7 @@ function paintPageChrome(){
   R.chromeLate = false;
   if(!R.book) return;
   const ch = R.book.chapters[R.chapter];
-  $("#rd-chapter").textContent = `${R.chapter + 1} / ${R.book.chapters.length} · ${ch.title}`
+  $("#rd-chapter").textContent = `${R.chapter + 1} / ${R.book.chapters.length} · ${readSpelling(ch.title)}`
     + (R.pages > 1 ? ` · page ${R.page + 1} of ${R.pages}` : "");
   $("#rd-prev").disabled = R.chapter === 0 && R.page === 0;
   $("#rd-next").disabled = R.chapter >= R.book.chapters.length - 1 && R.page >= R.pages - 1;
@@ -1833,7 +1834,7 @@ function* riffleJob(st, v){
       if(p.key !== key){ p.parts = []; p.html = null; p.key = key; }
       while(p.html == null && p.parts.length < blocks.length){
         const i = p.parts.length;
-        if(!p.tokens[i]) p.tokens[i] = segment(blocks[i].text);
+        if(!p.tokens[i]) p.tokens[i] = readerSegment(blocks[i].text);
         p.parts.push(blockHTML(blocks[i], i, p.tokens[i], opts));
         if(lap()) yield;
       }
@@ -1868,7 +1869,7 @@ function* riffleJob(st, v){
   }
   const pre = PREP.sections.get(k), parts = [];
   for(let b = b0; b < b1; b++){
-    parts.push(blockHTML(blocks[b], b, (pre && pre.tokens[b]) || segment(blocks[b].text), opts));
+    parts.push(blockHTML(blocks[b], b, (pre && pre.tokens[b]) || readerSegment(blocks[b].text), opts));
     if(lap()) yield;
   }
   const total = st.setCols = setter.html(parts.join(""));
@@ -2372,6 +2373,61 @@ function toggleRuby(on){
   repaintAnnotations();
 }
 
+/* Convert whole paragraphs for context. The lexicon uses Simplified, while
+   visible text can use either script or the book's original spelling. */
+const READ_SCRIPT = {simplified: "zh-Hans", traditional: "zh-Hant", original: ""};
+const readConverters = new Map();
+function readSpelling(text, script = S.readScript){
+  if(script === "original") return text;
+  if(!readConverters.has(script)){
+    const locales = script === "traditional" ? {from: "cn", to: "tw"} : {from: "t", to: "cn"};
+    readConverters.set(script, OpenCC.Converter(locales));
+  }
+  return readConverters.get(script)(text);
+}
+function readerSegment(source){
+  const canonical = readSpelling(source, "simplified");
+  const shown = S.readScript === "simplified" ? canonical : readSpelling(source);
+  const tokens = segment(canonical);
+  if(shown === canonical) return tokens;
+  const characters = [...shown];
+  /* These OpenCC modes preserve character counts. Fall back to per-token
+     rendering if a future dictionary introduces a different-length phrase. */
+  if(characters.length !== [...canonical].length)
+    return S.readScript === "original" ? segment(source)
+      : tokens.map(tok => ({...tok, display: readSpelling(tok.w)}));
+  let start = 0;
+  return tokens.map(tok => {
+    const end = start + [...tok.w].length;
+    const display = characters.slice(start, end).join("");
+    start = end;
+    return display === tok.w ? tok : {...tok, display};
+  });
+}
+function paintReadScript(){
+  if(!Object.hasOwn(READ_SCRIPT, S.readScript)) S.readScript = "simplified";
+  for(const picker of $$("#rd-script, #type-script")) picker.value = S.readScript;
+  const lang = READ_SCRIPT[S.readScript];
+  $("#rd-prose").lang = lang;
+  const sample = $("#type-script-sample");
+  sample.textContent = S.readScript === "traditional" ? "書" : "书";
+  sample.lang = lang || "zh-Hans";
+}
+function setReadScript(script){
+  if(!Object.hasOwn(READ_SCRIPT, script) || script === S.readScript) return;
+  S.readScript = script;
+  save();
+  paintReadScript();
+  if(!R.book) return;
+  closeGloss();
+  riffleDrop();
+  if(TURN.leaf) dropLeaf();
+  dropWarm();
+  PREP.sections.clear();
+  repaintAnnotations();
+  schedulePrep();
+}
+
 /* How the reader marks a word: coloured as the page is set, and a span
    rather than a button (segment.js annotateHTML says why). */
 function readOpts(){
@@ -2381,7 +2437,7 @@ function annotateBlock(el){
   const i = +el.dataset.b;
   const blk = R.blocks[i];
   if(!blk) return;   // a stale element from another chapter: nothing to mark
-  if(!R.tokens[i]) R.tokens[i] = segment(blk.text);
+  if(!R.tokens[i]) R.tokens[i] = readerSegment(blk.text);
   el.innerHTML = annotateHTML(R.tokens[i], readOpts());
   el.dataset.done = "1";
 }
@@ -2390,7 +2446,9 @@ function annotateBlock(el){
    pages again, since the marks change the flow; the place is kept. */
 function repaintAnnotations(){
   clearSelection();
-  $("#rd-cols").innerHTML = prepSection(R.chapter).html;
+  const prepared = prepSection(R.chapter);
+  R.tokens = prepared.tokens;
+  $("#rd-cols").innerHTML = prepared.html;
   paginate();
 }
 
@@ -2406,7 +2464,7 @@ function repaintAnnotations(){
  * to lay it out. The marked-up page is built as one string and set in one
  * go, rather than set plain and then re-set paragraph by paragraph. */
 const PREP = {sections: new Map(), stamp: 0, timer: 0};
-function prepKey(){ return [S.readTint, S.readRuby, S.readDim, PREP.stamp].join(":"); }
+function prepKey(){ return [S.readTint, S.readRuby, S.readDim, S.readScript, PREP.stamp].join(":"); }
 function blockHTML(b, i, tokens, opts){
   const tag = b.tag === "h" ? "h2" : b.tag === "q" ? "blockquote" : "p";
   return `<${tag} class="blk" data-b="${i}" data-done="1">${annotateHTML(tokens, opts)}</${tag}>`;
@@ -2419,7 +2477,7 @@ function prepSection(c){
   if(p.html == null){
     const opts = readOpts();
     for(let i = p.parts.length; i < blocks.length; i++){
-      if(!p.tokens[i]) p.tokens[i] = segment(blocks[i].text);
+      if(!p.tokens[i]) p.tokens[i] = readerSegment(blocks[i].text);
       p.parts.push(blockHTML(blocks[i], i, p.tokens[i], opts));
     }
     p.html = p.parts.join(""); p.parts = [];
@@ -2448,7 +2506,7 @@ function schedulePrep(){
         const opts = readOpts();
         while(p.parts.length < blocks.length && (deadline.timeRemaining() > 3 || deadline.didTimeout)){
           const i = p.parts.length;
-          if(!p.tokens[i]) p.tokens[i] = segment(blocks[i].text);
+          if(!p.tokens[i]) p.tokens[i] = readerSegment(blocks[i].text);
           p.parts.push(blockHTML(blocks[i], i, p.tokens[i], opts));
           if(deadline.didTimeout && p.parts.length % 8 === 0) break;
         }
@@ -2747,7 +2805,7 @@ const WARM = {leaves: {}, key: "", timer: 0};
 function warmKey(){
   const host = $("#rd-prose");
   return [R.chapter, R.page, R.per, R.colW, R.gap, S.readRuby, S.readTint, S.readMark, S.readSize,
-          S.readTurn, host ? host.clientWidth : 0, host ? host.clientHeight : 0].join(":");
+          S.fontZh, S.readScript, S.readTurn, host ? host.clientWidth : 0, host ? host.clientHeight : 0].join(":");
 }
 function dropWarm(){
   for(const k of Object.keys(WARM.leaves)){ WARM.leaves[k].root.remove(); delete WARM.leaves[k]; }
@@ -3259,7 +3317,7 @@ function selectedTokens(){
   }
   return paras;
 }
-const selectedText = () => selectedTokens().map(p => p.map(t => t.w).join("").trim()).filter(Boolean).join("\n");
+const selectedText = () => selectedTokens().map(p => p.map(t => t.display ?? t.w).join("").trim()).filter(Boolean).join("\n");
 /* Characters, not tokens: what the reader would count. */
 const hanziCount = text => (text.match(/[㐀-鿿豈-﫿]/g) || []).length;
 
@@ -3887,7 +3945,7 @@ function glossHTML(tok, opts = {}){
   return `
     <div class="gl-head">
       <div>
-        <div class="gl-w hz">${esc(tok.w)}</div>
+        <div class="gl-w hz">${esc(tok.display ?? tok.w)}</div>
         <div class="gl-p py">${pinyinHTML(tok.p)}</div>
       </div>
       <div class="gl-side">

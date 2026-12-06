@@ -22,7 +22,7 @@
  * those are cache-first and filled on demand rather than up front: precaching
  * 12.5 MB of stroke data on install would make the first launch unusable.
  */
-const CACHE = "hskker-13c473f4bb22";
+const CACHE = "hskker-e828103d83db";
 /* scripts/build.mjs replaces __BUILD__ with a hash of everything it ships.
    Running from app/ directly, that substitution has not happened — so the
    cache name would be the same string for every edit, and the worker would
@@ -32,7 +32,7 @@ const STAMPED = !CACHE.includes("__BUILD__");
 const SHELL = "./index.html";
 const CODE = ["./index.html", "./styles.css", "./js/profile.js", "./js/core.js", "./js/store.js",
               "./js/study.js", "./js/browse.js", "./js/tree.js", "./js/learning.js", "./js/quests.js", "./js/radicals.js", "./js/navigation.js", "./js/epub.js",
-              "./js/web-engine.js", "./js/segment.js", "./js/reader.js", "./js/test.js", "./js/settings.js",
+              "./js/web-engine.js", "./vendor/opencc.min.js", "./js/segment.js", "./js/reader.js", "./js/test.js", "./js/settings.js",
               "./js/boot.js", "./js/native.js", "./vendor/hanzi-writer.min.js",
               "./themes/skins.css", "./themes/themes.js",
               /* The Test tab's code and stylesheet, which the page loads only
@@ -54,7 +54,7 @@ const ASSETS = CODE.concat(["./manifest.webmanifest", "./icons/icon-192.png",
                                time it is used (the last branch of the fetch
                                handler). Only the glyphs their cards in
                                Settings show are taken now. */
-                            "./fonts/hskker-kai.woff2", "./fonts/hskker-kai-extra.woff2",
+                            "./fonts/hskker-kai-gb.woff2", "./fonts/hskker-kai.woff2", "./fonts/hskker-kai-extra.woff2",
                             "./fonts/hskker-fangsong.woff2", "./fonts/hskker-huiwen-sample.woff2",
                             "./fonts/hskker-rounded-sample.woff2"]);
 

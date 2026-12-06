@@ -509,9 +509,17 @@ function fitReaderPanel(){
     `${Math.max(200, Math.floor(window.innerHeight - bar.getBoundingClientRect().bottom - 14))}px`);
 }
 $("#rd-tools").onclick = () => setReaderPanel();
-/* A web font arriving changes how wide the bar's names and key are. */
+/* Recut the page once its selected face has actually loaded. */
 if(document.fonts && document.fonts.addEventListener)
-  document.fonts.addEventListener("loadingdone", () => { if(R.book) fitReadBar(); });
+  document.fonts.addEventListener("loadingdone", e => {
+    if(!R.book) return;
+    fitReadBar();
+    const families = fontById("zh", S.fontZh).stack.split(",");
+    if(e.fontfaces.some(face => families.includes(`"${face.family.replace(/^"|"$/g, "")}"`))){
+      dropWarm();
+      paginate();
+    }
+  });
 document.addEventListener("pointerdown", e => {
   if($("#rd-panel").classList.contains("hidden")) return;
   if(e.target.closest("#rd-panel, #rd-tools")) return;
@@ -732,12 +740,21 @@ $("#motion").onclick = e => {
     : REDUCED() ? "Following the device — it asks for no animations" : "Following the device");
 };
 $("#r-text").addEventListener("input", e => applyTextScale(+e.target.value));
+function setChineseFont(id){
+  S.fontZh = id;
+  applyFonts();
+  save();
+  if(R.book) paginate();
+  toast(`Chinese in ${fontById("zh", S.fontZh).name}`);
+}
 $("#font-zh").onclick = e => {
   const b = e.target.closest(".fontcard[data-font]");
-  if(!b) return;
-  S.fontZh = b.dataset.font; save(); applyFonts();
-  toast(`Chinese in ${fontById("zh", S.fontZh).name}`);
+  if(b) setChineseFont(b.dataset.font);
 };
+const readerFont = $("#rd-font");
+readerFont.replaceChildren(...FONTS.zh.map(f => new Option(f.name, f.id)));
+readerFont.onchange = () => setChineseFont(readerFont.value);
+for(const picker of $$("#rd-script, #type-script")) picker.onchange = () => setReadScript(picker.value);
 /* ---------------- who is using this ---------------- */
 
 /* The first run, and adding a profile later, are the same two questions asked
@@ -948,6 +965,7 @@ paintSkin(S.autoTheme ? (prefersDark() ? S.skinDark : S.skinLight) : S.skin);
 applyTexture();
 applyTextScale();
 applyFonts();
+paintReadScript();
 $("#r-rdsize").value = S.readSize;
 setupFolds();
 

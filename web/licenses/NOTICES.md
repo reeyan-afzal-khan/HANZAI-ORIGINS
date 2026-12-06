@@ -9,6 +9,13 @@ Paths are relative to `web/`, the folder the website and the Android app are bui
 licence texts sit beside this file, and each data file made from this material opens with a
 notice of what it was made from, how it was changed and when.
 
+## Software
+
+**OpenCC-JS** 1.4.2 (https://github.com/nk2028/opencc-js), the offline Chinese script converter
+in `vendor/opencc.min.js`. Includes **OpenCC data** 1.4.2 (https://github.com/nk2028/opencc-data).
+The converter code uses the MIT license (`OPENCC-JS-MIT.txt`), and the dictionaries use the
+Apache License 2.0 (`OPENCC-DATA-APACHE-2.0.txt`).
+
 ## Data
 
 **CC-CEDICT**, the community-maintained Chinese–English dictionary published by MDBG
@@ -68,9 +75,15 @@ into `js/web-engine.js`. Licence: MIT (`MIT.txt`) or Apache-2.0, at your option.
 
 ## Fonts
 
+**AR PL KaitiM GB** (文鼎PL简中楷) 2.11, (c) Copyright 1994-1999, Arphic Technology Co., Ltd.,
+from Debian's fonts-arphic-gkai00mp source. `fonts/hskker-kai-gb.woff2`, the printed Kai face,
+was subsetted, renamed and converted from the original font. Its original Arphic Public License
+is `ARPHIC-GB-LICENSE.txt`.
+
 **AR PL UKai CN** (文鼎PL中楷) 0.2.20080216, (c) Copyright 1994-1999, Arphic Technology Co., Ltd.
 and (c) Copyright 2003-2007 Arne Goetje (https://www.freedesktop.org/wiki/Software/CJKUnifonts),
-from Debian's fonts-arphic-ukai package. `fonts/hskker-kai.woff2`, the Kai face.
+from Debian's fonts-arphic-ukai package. `fonts/hskker-kai.woff2`, a Kai fallback for characters
+missing from the GB face.
 - Licence: Arphic Public License, `ARPHICPL.TXT`. The changed font is freely available under the
   same licence.
 
