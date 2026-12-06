@@ -254,7 +254,11 @@
       // old fixed default, 0.56, was saved with every other setting, so it reads as null too.
       split: Number.isFinite(share) && share >= 0.2 && share <= 0.85 && Math.abs(share - defaultSplit) > 0.001 ? share : null,
       wheel: stored?.wheel === "scroll" ? "scroll" : "zoom",
-      zoom: { booklet: clampZoom(stored?.zoom?.booklet ?? 1), sheet: clampZoom(stored?.zoom?.sheet ?? 1) },
+      zoom: {
+        booklet: clampZoom(stored?.zoom?.booklet ?? 1),
+        sheet: clampZoom(stored?.zoom?.sheet ?? 1),
+        prepare: clampZoom(stored?.zoom?.prepare ?? 1),
+      },
     };
   }
 
@@ -374,8 +378,23 @@
     return papers.get(record.id);
   }
 
-  // The booklet and answer sheet pan and zoom like a PDF viewer, side by side with a splitter.
+  // The preparation sheet uses native touch scrolling so the Start button stays reachable below it.
   const wheelZooms = () => settings.wheel === "zoom";
+  const headViewport = find("exam-sheet-head");
+  const headViewer = createPaperViewer(headViewport, {
+    designWidth: 1114,
+    label: "Answer sheet details",
+    zoom: settings.zoom.prepare,
+    nativeTouch: true,
+    wheelZooms,
+    onZoom: (value) => {
+      settings.zoom.prepare = value;
+      saveSettings();
+    },
+  });
+  find("exam-head-title").closest(".exam-pane-heading").append(headViewer.toolbar);
+
+  // The booklet and answer sheet pan and zoom like a PDF viewer, side by side with a splitter.
   const bookletViewer = createPaperViewer(find("exam-page-body"), {
     designWidth: bookletWidth,
     maxFit: bookletMaxFit,
@@ -965,7 +984,7 @@
     const named = (fields) => listOf(fields.map((field) => SHEET_DETAILS.find(([name]) => name === field)[1]));
     let text;
     if (done) {
-      text = timeUp ? "Time is up. Start listening." : "Your details are filled in.";
+      text = timeUp ? "Time is up. Start listening." : "Ready. Start now or wait for the timer.";
     } else if (!ring) {
       text = "Complete your details to start.";
     } else {
@@ -1001,7 +1020,10 @@
     const control = [...box.querySelectorAll(".hsk-sheet-write, .hsk-sheet-cell")].find((input) => !input.value)
       ?? box.querySelector("input");
     control?.focus({ preventScroll: true });
-    box.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    (control ?? box).scrollIntoView({
+      block: "nearest", inline: "nearest",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
   }
 
   // What the sheet starts with: the profile's name, and with auto-fill on everything else entered once in
@@ -1066,8 +1088,7 @@
     attempt.ticket = ticket;
     attempt.sheet = startingSheet(ticket, paper.exam.level);
     renderCoverPage(find("exam-cover-page"), { paper: paper.exam, notes: coverNotes(paper.exam, format), candidate: attempt.sheet.name });
-    const head = find("exam-sheet-head");
-    sheetHead = HSKTest.renderSheetHead(head, {
+    sheetHead = HSKTest.renderSheetHead(headViewer.surface, {
       card: paper.cards[0], level: paper.exam.level, values: attempt.sheet, onChange: updateSheet,
     });
     const countryPick = find("exam-nation-pick");
@@ -1082,8 +1103,9 @@
     find("exam-prepare-label").textContent = "Listening in";
     paintDetails();
     setScreen("prepare");
-    head.scrollTop = 0;
-    head.scrollLeft = 0;
+    headViewer.layout();
+    headViewer.top();
+    headViewport.scrollLeft = 0;
     find("exam-cover-page").scrollTop = 0;
     startClock();
   }

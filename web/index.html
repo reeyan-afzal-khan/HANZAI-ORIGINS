@@ -542,37 +542,47 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
              in, the rules and the start, the booklet's cover. -->
         <div class="exam-prepare-grid">
           <div class="exam-prepare-side">
-          <aside class="exam-prepare-panel" aria-labelledby="exam-prepare-title">
-            <h2 id="exam-prepare-title">Fill in your details</h2>
-            <p>Fill in the sheet and read the booklet cover. Write one digit per row or mark its bubble. Listening starts when time is up and your details are complete.</p>
-            <dl class="exam-fields">
-              <div><dt><span lang="zh-Hans">姓名</span> Name</dt><dd>As shown on your ID</dd></div>
-              <div><dt><span lang="zh-Hans">年龄</span> Age</dt><dd>Two digits (e.g. 09)</dd></div>
-              <div><dt><span lang="zh-Hans">国籍</span> Nationality</dt><dd>Three-digit HSK code</dd>
-                <dd class="exam-field-wide"><select class="exam-nation-pick" id="exam-nation-pick" aria-label="Your country, to fill in its nationality code"><option value="">Choose your country</option></select></dd></div>
-              <div><dt><span lang="zh-Hans">性别</span> Gender</dt><dd><span lang="zh-Hans">男</span> Male · <span lang="zh-Hans">女</span> Female</dd></div>
-              <div><dt lang="zh-Hans">你是华裔吗？</dt><dd>Chinese heritage? <span lang="zh-Hans">是</span> Yes · <span lang="zh-Hans">不是</span> No</dd></div>
-              <div><dt lang="zh-Hans">学习汉语的时间</dt><dd>Time learning Chinese</dd></div>
-            </dl>
-            <!-- The admission ticket's numbers, to copy onto the sheet: drawn for
-                 the first test and kept (test.js HSKTest.ticket). -->
-            <section class="exam-ticket" aria-labelledby="exam-ticket-title">
-              <h3 id="exam-ticket-title">Copy from your admission ticket <span lang="zh-Hans">准考证</span></h3>
-              <dl>
-                <div><dt><span lang="zh-Hans">序号</span> Candidate no.</dt><dd id="exam-ticket-roll"></dd></div>
-                <div><dt><span lang="zh-Hans">考点</span> Test centre</dt><dd id="exam-ticket-centre"></dd></div>
-              </dl>
-            </section>
-            <p class="exam-autofill-note" id="exam-autofill-note"></p>
-          </aside>
-          <aside class="exam-prepare-panel exam-prepare-go" aria-labelledby="exam-rules-title">
-            <h3 id="exam-rules-title">During the test</h3>
-            <p>The recording plays once. Mark answers as you listen. <span id="exam-rule-transfer"></span> Timed sections lock when they end. Leaving this page or cancelling discards the test.</p>
-            <button class="exam-button" type="button" id="exam-begin">
-              <svg class="icon" aria-hidden="true"><use href="#icon-listening"/></svg> Start listening now
-            </button>
-            <p class="exam-status" id="exam-prepare-status" role="status"></p>
-          </aside>
+            <aside class="exam-prepare-panel" aria-labelledby="exam-prepare-title">
+              <h2 id="exam-prepare-title">Fill in your details</h2>
+              <p>Match the numbers on your answer sheet to the ticket, then read the booklet cover.</p>
+              <section class="exam-ticket" aria-labelledby="exam-ticket-title">
+                <h3 id="exam-ticket-title">Admission ticket</h3>
+                <dl>
+                  <div><dt>Candidate no. <span lang="zh-Hans">序号</span></dt><dd id="exam-ticket-roll"></dd></div>
+                  <div><dt>Test centre <span lang="zh-Hans">考点</span></dt><dd id="exam-ticket-centre"></dd></div>
+                </dl>
+              </section>
+              <div class="exam-prepare-country">
+                <label for="exam-nation-pick">Country</label>
+                <select class="exam-nation-pick" id="exam-nation-pick"><option value="">Choose your country</option></select>
+              </div>
+              <p class="exam-autofill-note" id="exam-autofill-note"></p>
+              <details class="exam-prepare-guide">
+                <summary>Answer sheet field guide</summary>
+                <p>Write one digit per row or mark its bubble.</p>
+                <dl class="exam-fields">
+                  <div><dt><span lang="zh-Hans">姓名</span> Name</dt><dd>As shown on your ID</dd></div>
+                  <div><dt><span lang="zh-Hans">年龄</span> Age</dt><dd>Two digits (e.g. 09)</dd></div>
+                  <div><dt><span lang="zh-Hans">国籍</span> Nationality</dt><dd>Choose your country or enter its HSK code</dd></div>
+                  <div><dt><span lang="zh-Hans">性别</span> Gender</dt><dd><span lang="zh-Hans">男</span> Male · <span lang="zh-Hans">女</span> Female</dd></div>
+                  <div><dt lang="zh-Hans">你是华裔吗？</dt><dd>Chinese heritage? <span lang="zh-Hans">是</span> Yes · <span lang="zh-Hans">不是</span> No</dd></div>
+                  <div><dt lang="zh-Hans">学习汉语的时间</dt><dd>Time learning Chinese</dd></div>
+                </dl>
+              </details>
+            </aside>
+            <aside class="exam-prepare-panel exam-prepare-go" aria-labelledby="exam-rules-title">
+              <h3 id="exam-rules-title">During the test</h3>
+              <ul class="exam-prepare-rules">
+                <li>Listen once and mark answers as you go.</li>
+                <li id="exam-rule-transfer"></li>
+                <li>Timed sections lock when they end.</li>
+                <li>Leaving this page or cancelling discards the test.</li>
+              </ul>
+              <button class="exam-button" type="button" id="exam-begin">
+                <svg class="icon" aria-hidden="true"><use href="#icon-listening"/></svg> Start listening now
+              </button>
+              <p class="exam-status" id="exam-prepare-status" role="status"></p>
+            </aside>
           </div>
           <!-- On a desktop the two papers side by side, each in a pane of its
                own like the test's (test.css); on a phone in the column above. -->
@@ -581,10 +591,10 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
               <header class="exam-pane-heading">
                 <div class="exam-pane-title">
                   <h2 id="exam-head-title">Answer sheet</h2>
-                  <p>Fill in the top<span class="exam-sheet-swipe">. Scroll sideways to reach all fields.</span></p>
+                  <p>Fill in the top</p>
                 </div>
               </header>
-              <div class="exam-paper-scroll" id="exam-sheet-head" translate="no"></div>
+              <div class="exam-paper-scroll" id="exam-sheet-head" tabindex="0" role="region" aria-label="Answer sheet details" translate="no"></div>
             </section>
             <section class="exam-paper-pane exam-cover-pane" aria-labelledby="exam-cover-title">
               <header class="exam-pane-heading">

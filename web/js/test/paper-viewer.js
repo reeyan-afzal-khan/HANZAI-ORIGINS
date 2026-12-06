@@ -24,13 +24,15 @@
   }
 
   function createPaperViewer(viewport, {
-    designWidth, label, zoom: initial = 1, cover = false, maxFit = Infinity, wheelZooms = () => true, onZoom,
+    designWidth, label, zoom: initial = 1, cover = false, maxFit = Infinity, nativeTouch = false,
+    wheelZooms = () => true, onZoom,
   } = {}) {
     const sizer = control("div", "paper-sizer");
     const surface = control("div", "paper-surface");
     sizer.append(surface);
     viewport.replaceChildren(sizer);
     viewport.classList.add("paper-viewport");
+    viewport.classList.toggle("paper-native-touch", nativeTouch);
 
     const toolbar = control("div", "paper-zoom");
     toolbar.setAttribute("role", "toolbar");
@@ -169,6 +171,7 @@
     }
 
     viewport.addEventListener("pointerdown", (event) => {
+      if (nativeTouch && event.pointerType === "touch") return;
       if (event.pointerType === "mouse" && event.button !== 0) return;
       if (event.target.closest(fieldSelector)) return;
       const point = { x: event.clientX, y: event.clientY };

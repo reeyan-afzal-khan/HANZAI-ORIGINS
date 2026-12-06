@@ -544,38 +544,44 @@ body.exam-focus .app-header { display: none; }
 }
 .exam-prepare-panel {
   display: grid;
-  gap: 7px;
-  padding: 12px 14px;
+  gap: 12px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--surface);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 .exam-prepare-panel h2 { font: 600 22px/1.25 var(--font-head); }
-.exam-prepare-panel h3 { margin-top: 4px; font-size: 14px; font-weight: 650; }
-.exam-prepare-panel > p { color: var(--text-muted); text-align: justify; }
-/* The admission ticket: the two numbers to copy onto the sheet. */
-.exam-ticket { display: grid; gap: 4px; padding: 7px 9px; border: 1px dashed var(--line-hot); border-radius: 8px; background: var(--void); }
-.exam-ticket h3 { margin: 0; font-size: 13px; }
+.exam-prepare-panel h3 { font-size: 14px; font-weight: 650; }
+.exam-prepare-panel p { color: var(--text-muted); text-align: justify; }
+.exam-ticket { display: grid; gap: 7px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
 /* The labels share the first row and the numbers share the second. */
 .exam-ticket dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; gap: 3px 12px; margin: 0; }
 .exam-ticket dl > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
 .exam-ticket dt { align-self: end; color: var(--text-muted); font-size: 12px; line-height: 1.3; }
 .exam-ticket dt span { color: var(--ink); font-weight: 650; }
-.exam-ticket dd { margin: 0; color: var(--ink); font: 700 22px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: .12em; }
-.exam-autofill-note { margin: 0; color: var(--text-muted); font-size: 13px; }
-/* What each box at the top of the sheet asks, a line each: the printed Chinese, then what goes in it. */
-.exam-fields { display: grid; gap: 4px; margin: 0; font-size: 13px; line-height: 1.35; }
+.exam-ticket dd { margin: 0; color: var(--ink); font: 700 24px/1.2 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.exam-autofill-note { font-size: 13px; }
+.exam-prepare-guide { border-top: 1px solid var(--line); font-size: 13px; }
+.exam-prepare-guide > summary {
+  min-height: 36px;
+  padding-block: 8px 2px;
+  color: var(--exam-accent-text);
+  font-weight: 650;
+  cursor: pointer;
+}
+.exam-prepare-guide p { margin-block: 8px; }
+.exam-fields { display: grid; gap: 6px; margin: 0; line-height: 1.4; }
 .exam-fields > div { display: grid; grid-template-columns: 8.5em minmax(0, 1fr); gap: 2px 8px; align-items: baseline; }
 .exam-fields dt { color: var(--ink); font-weight: 650; }
 .exam-fields dd { margin: 0; color: var(--text-muted); }
-.exam-fields .exam-field-wide { grid-column: 1 / -1; }
+.exam-prepare-country { display: grid; gap: 4px; min-width: 0; font-size: 13px; }
+.exam-prepare-country label { font-weight: 650; }
 .exam-nation-pick {
-  display: block;
   width: 100%;
-  height: 36px;
-  margin-top: 2px;
-  padding: 0 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
   border: 1px solid var(--line-hot);
   border-radius: 8px;
   background: var(--void);
@@ -583,8 +589,8 @@ body.exam-focus .app-header { display: none; }
   font: inherit;
 }
 .exam-prepare-side, .exam-prepare-papers { display: grid; min-width: 0; align-content: start; gap: 12px; }
-.exam-prepare-go h3 { margin-top: 0; }
-.exam-prepare-panel .exam-button { margin-top: 4px; }
+.exam-prepare-rules { display: grid; gap: 5px; margin: 0; padding-inline-start: 17px; color: var(--text-muted); font-size: 13px; }
+.exam-prepare-go > .exam-status { font-size: 13px; text-align: start; }
 /* The start waits for the details (exam.js paintDetails). It stays a button that can be pressed, to be
    told why; pressed too soon, or once the time is up, the sheet rings each detail still wanted. */
 #exam-begin[aria-disabled="true"] { opacity: .55; }
@@ -596,13 +602,11 @@ body.exam-focus .app-header { display: none; }
 }
 .exam-cover-pane .exam-paper-scroll { overflow: visible; }
 #exam-sheet-head { overflow: auto; overscroll-behavior-y: auto; }
+#exam-sheet-head .paper-sizer { overflow: clip; box-shadow: 0 2px 6px rgb(27 17 23 / .22); }
+.exam-sheet-head-pane .paper-zoom { position: static; flex: none; box-shadow: none; }
 
-/* Before the test on a desktop: the whole screen at once, as the test itself is. What to do runs
-   down the side, the start at its foot level with the papers'; the answer sheet to fill in and the
-   booklet's cover stand side by side in panes like the test's, each scrolling inside itself if it
-   must — where they were one long page, the sheet's top in a band of empty desk and the cover
-   below the fold. The cover's pane is sized to show it whole on a usual screen (it is 1.36 times
-   as tall as it is wide). */
+/* On a desktop, the instructions and Start button sit beside the two papers.
+   Each paper can scroll within its own pane. */
 @media (min-width: 1200px) and (min-height: 600px) {
   .exam-focus[data-exam-screen="prepare"] .mock-exam { height: 100%; min-height: 0; }
   .exam-prepare { display: flex; height: 100%; min-height: 0; flex-direction: column; }
@@ -615,8 +619,6 @@ body.exam-focus .app-header { display: none; }
   }
   .exam-prepare-side { display: flex; min-height: 0; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
   .exam-prepare-side > .exam-prepare-panel { flex: none; }
-  .exam-prepare-side > .exam-prepare-go { display: flex; flex: 1 0 auto; flex-direction: column; }
-  .exam-prepare-go > .exam-button { margin-top: auto; }
   .exam-prepare-papers {
     min-height: 0;
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -624,9 +626,6 @@ body.exam-focus .app-header { display: none; }
     align-content: stretch;
   }
   .exam-prepare-papers .exam-paper-scroll { overflow: auto; overscroll-behavior: contain; }
-  /* The sheet's details in the middle of their pane; the cover from its top. */
-  #exam-sheet-head { display: flex; flex-direction: column; }
-  #exam-sheet-head > .hsk-sheet { margin-block: auto; }
 }
 /* Before the test the clock stands beside the way out, as in the test, not alone at the left of an
    empty middle. (A phone's header places both itself.) */
@@ -807,6 +806,7 @@ body.exam-focus .app-header { display: none; }
   scrollbar-gutter: stable;
 }
 .paper-viewport[hidden] { display: none; }
+.paper-viewport.paper-native-touch { touch-action: auto; }
 /* the whole page in view: nothing to drag, so no hand */
 .paper-viewport.is-whole { cursor: default; }
 .paper-viewport.is-panning, .paper-viewport.is-panning * { cursor: grabbing !important; }
@@ -1833,12 +1833,8 @@ mark.exam-passage-gap {
 /* Crop the full scan while the inner face keeps the full image's coordinates. */
 .hsk-sheet {
   position: relative;
-  flex: none;
   width: 100%;
-  max-width: 1114px;
-  margin-inline: auto;
   overflow: clip;
-  box-shadow: 0 2px 6px rgb(27 17 23 / .22);
 }
 .hsk-sheet > .hsk-scan-face {
   position: absolute;
@@ -1870,11 +1866,4 @@ mark.exam-passage-gap {
   margin: 0;
   opacity: 0;
   cursor: pointer;
-}
-
-.exam-sheet-swipe { display: none; }
-
-@media (max-width: 680px) {
-  .exam-sheet-swipe { display: inline; }
-  .hsk-sheet { min-width: 640px; }
 }
