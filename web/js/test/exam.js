@@ -6,7 +6,7 @@
   const {
     buildExam, clampZoom, coverNotes, createPaperViewer, element, EXAM_FORMAT, formatDuration,
     mockAttempts, paperInfo, partResults, renderAnalytics, renderAnswerSheet, renderBookletPage,
-    renderCoverPage, renderProgress, scaledScore, scoreExam
+    renderCoverPage, renderProgress, scaledScore, scoreExam, statusIcon
   } = HSKTest;
 
   const root = document.querySelector("#mock-tests");
@@ -481,12 +481,6 @@
 
   function bestAttempt(attempts) {
     return attempts.reduce((top, attempt) => !top || attempt.scaled.total > top.scaled.total ? attempt : top, null);
-  }
-
-  function statusIcon(passed) {
-    const icon = element("span", "exam-status-icon", passed ? "✓" : "✕");
-    icon.setAttribute("aria-hidden", "true");
-    return icon;
   }
 
   function paperTile(record, attempts) {

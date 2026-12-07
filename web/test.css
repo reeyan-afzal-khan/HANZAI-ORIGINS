@@ -349,20 +349,20 @@ body.exam-focus .app-header { display: none; }
 }
 .progress-status[data-status="pass"] { border-color: color-mix(in srgb, var(--status-good) 55%, var(--line)); }
 .progress-status[data-status="below"] { border-color: color-mix(in srgb, var(--status-bad) 55%, var(--line)); }
-.progress-status-icon, .exam-status-icon {
-  display: inline-grid;
+.exam-status-icon {
+  display: block;
   width: 17px;
   height: 17px;
   flex: none;
-  place-items: center;
   border-radius: 50%;
-  color: var(--surface);
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-[data-status="pass"] > :is(.progress-status-icon, .exam-status-icon) { background: var(--status-good); }
-[data-status="below"] > :is(.progress-status-icon, .exam-status-icon) { background: var(--status-bad); }
+[data-status="pass"] > .exam-status-icon { background: var(--status-good); }
+[data-status="below"] > .exam-status-icon { background: var(--status-bad); }
 .progress-meter { height: 8px; margin-block: 3px 1px; overflow: hidden; border-radius: 4px; background: var(--surface-3); }
 .progress-meter > span { display: block; height: 100%; border-radius: 4px; background: var(--chart-series); }
 .progress-spark { display: block; width: 100%; max-width: 150px; height: 34px; margin-top: 2px; overflow: visible; }
@@ -514,7 +514,7 @@ body.exam-focus .app-header { display: none; }
 }
 .exam-paper-code { font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .exam-paper-status { display: flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.exam-paper-status .exam-status-icon { width: 14px; height: 14px; font-size: 8.5px; }
+.exam-paper-status .exam-status-icon { width: 14px; height: 14px; }
 .exam-paper-status[data-status] { color: var(--ink); }
 
 /* Start dialog. */

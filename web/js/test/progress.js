@@ -92,12 +92,16 @@
     return sectionNames[part.section] + " · Part " + part.part + (taskTitle(part.task) ? " — " + taskTitle(part.task) : "");
   }
 
+  function statusIcon(passed) {
+    const icon = svg("svg", { class: "exam-status-icon", viewBox: "0 0 16 16", "aria-hidden": "true" });
+    icon.append(svg("path", { d: passed ? "M4 8.5 7 11 12 5" : "M5 5l6 6M11 5l-6 6" }));
+    return icon;
+  }
+
   function statusChip(passed, pass) {
     const chip = element("span", "progress-status");
     chip.dataset.status = passed ? "pass" : "below";
-    const icon = element("span", "progress-status-icon", passed ? "✓" : "✕");
-    icon.setAttribute("aria-hidden", "true");
-    chip.append(icon, passed ? "Pass" : "Below pass mark");
+    chip.append(statusIcon(passed), passed ? "Pass" : "Below pass mark");
     chip.title = "Pass mark " + pass;
     return chip;
   }
@@ -501,6 +505,6 @@
   }
 
   Object.assign(HSKTest, {
-    formatDuration, mockAttempts, levelSummary, partName, renderProgress, partResults, renderAnalytics
+    formatDuration, mockAttempts, levelSummary, partName, renderProgress, partResults, renderAnalytics, statusIcon
   });
 })();
