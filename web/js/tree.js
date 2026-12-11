@@ -1664,6 +1664,7 @@ function ctPaintInsp(){
   if(CT.insp === stamp) return;
   CT.insp = stamp;
   el.innerHTML = word ? mmWordHTML(wid, docked) : ctInspHTML(key, docked);
+  strokeFaceReady(el.querySelector(".ct-static-glyph"));
   mmCoverChanged();
   el.querySelector(".ct-i-scroll").scrollTop = 0;
   CT.writer = null; // strokes load only when asked to play
@@ -1870,11 +1871,7 @@ function ctCommand(what, arg){
   else if(what === "fit"){ CT.touched = false; mmFit(); }
   else if(what === "progress") toast(ctLearnedLine(ctProgress()));
   else if(what === "strokes"){
-    /* drawn to the box it plays in: 104px on a wide screen, 76px on a
-       phone, where a writer drawn at 104 ran off the box's edges */
-    const host = $("#ct-i-host");
-    const size = host ? Math.round(Math.min(host.clientWidth, host.clientHeight)) || 104 : 104;
-    if(!CT.writer) CT.writer = mountWriter("ct-i-host", CT.sel || CT.root, {mode: "demo", size, autoplay: false});
+    if(!CT.writer) CT.writer = panelWriter("ct-i-host", CT.sel || CT.root);
     if(CT.writer) CT.writer.animate();
   }
   else if(what === "back"){

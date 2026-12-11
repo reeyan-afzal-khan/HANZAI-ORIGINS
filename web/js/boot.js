@@ -423,7 +423,7 @@ $("#v-chars").addEventListener("click", e => {
   const cell = e.target.closest("[data-csel]");
   if(cell){ cPick(cell.dataset.csel); return; }
   if(e.target.closest('[data-cp="strokes"]')){
-    if(!C.writer) C.writer=mountWriter("cp-host",C.sel,{mode:"demo",size:104,autoplay:false});
+    if(!C.writer) C.writer = panelWriter("cp-host", C.sel);
     if(C.writer) C.writer.animate();
   }
 });

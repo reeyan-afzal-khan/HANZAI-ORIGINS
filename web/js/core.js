@@ -15,7 +15,7 @@ const APP_VERSION = "1.28.0";
 /* Which build of it: a hash of everything shipped, stamped by scripts/build.mjs
    into this, index.html and sw.js alike — the page checks it is running its
    own build's code (index.html, heal). A working copy says __BUILD__. */
-const APP_BUILD = "11695ccac940";
+const APP_BUILD = "ab426edddc46";
 const BUILT = !APP_BUILD.startsWith("__");
 
 /* The themes. Each lives as a JSON file in themes/skins/ and reaches the page
@@ -478,7 +478,7 @@ function renderTextures(){
    @field gf     the Google Fonts family query, where there is one */
 const FONTS = {
   zh: [
-    {id:"noto-serif", name:"Noto Serif SC", note:"Song · 宋体 · the default",
+    {id:"noto-serif", name:"Noto Serif SC", note:"Song · 宋体 · default",
      stack:'"Noto Serif SC",serif', gf:"Noto+Serif+SC:wght@400;500;600"},
     /* The original GB Kai supplies the mainland printed forms. UKai and the
        WenKai supplement supply characters outside the GB face's coverage. */
@@ -492,22 +492,22 @@ const FONTS = {
        forms. The rare characters it lacks come from the device's own sans. */
     {id:"rounded", name:"Resource Han Rounded", note:"Yuan · 圆体", face:"HSKKER Rounded",
      stack:'"HSKKER Rounded","Noto Sans SC",system-ui,sans-serif'},
-    {id:"fangsong", name:"FangSong", note:"仿宋 · yours, or 朱雀仿宋", face:"HSKKER FangSong",
+    {id:"fangsong", name:"FangSong", note:"Imitation Song · 仿宋", face:"HSKKER FangSong",
      stack:'"HSKKER FangSong",FangSong,"FangSong_GB2312",STFangsong,"仿宋","AR PL UMing CN","Noto Serif SC",serif'},
     /* Huiwen Mincho (匯文明朝體), the type of books printed in the 1950s and
        60s, which the app carries too, fetched the first time it is picked.
        Every simplified character is the simplified character, but many are
        drawn in the shapes type had before the 1965 standard, which are often
-       the traditional shapes (内 as 內, 别 as 別): the note and the text above
+       the traditional shapes (内 as 內, 别 as 別): its note and the notes under
        the picker say so. The few rare characters it lacks come from Noto
        Serif SC. */
     {id:"huiwen", name:"Huiwen Mincho", note:"Ming · 汇文明朝体 · 1950s shapes", face:"HSKKER Huiwen",
      stack:'"HSKKER Huiwen","Noto Serif SC",serif'},
-    {id:"xiaowei", name:"ZCOOL XiaoWei", note:"站酷小薇 · display serif",
+    {id:"xiaowei", name:"ZCOOL XiaoWei", note:"Display serif · 站酷小薇",
      stack:'"ZCOOL XiaoWei","Noto Serif SC",serif', gf:"ZCOOL+XiaoWei"},
-    {id:"mashanzheng", name:"Ma Shan Zheng", note:"马善政 · brush",
+    {id:"mashanzheng", name:"Ma Shan Zheng", note:"Brush · 马善政",
      stack:'"Ma Shan Zheng","Noto Serif SC",serif', gf:"Ma+Shan+Zheng"},
-    {id:"system", name:"System", note:"whatever the device uses",
+    {id:"system", name:"System", note:"Your device's default",
      stack:'system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif'},
   ],
   en: [

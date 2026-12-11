@@ -171,6 +171,32 @@ function penColours(){
   };
 }
 
+/* The writer's padding a side. A glyph set at the box less twice this, in
+   the face the strokes were traced from, sits exactly under its strokes
+   (.ct-static-glyph and .stroke-wait in the CSS). */
+const WRITER_PAD = 8;
+
+/* What a stroke box shows before its strokes — a panel's character, the
+   faint one while they load — is set in the face they were traced from
+   (--font-strokes), whichever face is chosen for text. It stays hidden
+   until that face is in, rather than showing in another for a moment. */
+const STROKE_FACE = '1em "HSKKER Kai GB"';
+function strokeFaceReady(el){
+  if(!el || !document.fonts || document.fonts.check(STROKE_FACE, el.textContent)) return;
+  el.classList.add("face-wait");
+  document.fonts.load(STROKE_FACE, el.textContent).catch(() => {})
+    .then(() => el.classList.remove("face-wait"));
+}
+
+/* The writer of a panel's glyph box (the grid's and the map's), drawn to the
+   box it plays in — 102px inside the border on a wide screen, 74px on a
+   phone — so its strokes land on the glyph the box showed before play. */
+function panelWriter(hostId, char){
+  const host = document.getElementById(hostId);
+  const size = host ? Math.round(Math.min(host.clientWidth, host.clientHeight)) : 0;
+  return mountWriter(hostId, char, {mode: "demo", size: size || 102, autoplay: false});
+}
+
 /* @param opts.mode 'demo' animates the character; 'quiz' makes you write it.
  * @param opts.autoplay  false to mount a demo without starting its animation,
  *   for a card that shows several characters and wants to run them in turn.
@@ -188,13 +214,17 @@ function mountWriter(hostId, char, opts = {}){
   const box = host.parentElement;
   box.querySelector(":scope > .stroke-wait")?.remove();
   /* only over a box the writer is laid over (a stroke box, a panel's glyph),
-     never pushed into the flow beside it */
-  if(getComputedStyle(box).position !== "static") host.insertAdjacentHTML("beforebegin",
-    `<span class="stroke-wait hz" aria-hidden="true" style="font-size:${Math.round(size * .72)}px">${esc(char)}</span>`);
+     never pushed into the flow beside it; over the square the writer draws
+     in and at its em, so the outline that replaces it lands on it */
+  if(getComputedStyle(box).position !== "static"){
+    host.insertAdjacentHTML("beforebegin", `<span class="stroke-wait hz" aria-hidden="true"
+      style="width:${size}px;height:${size}px;font-size:${size - 2 * WRITER_PAD}px">${esc(char)}</span>`);
+    strokeFaceReady(box.querySelector(":scope > .stroke-wait"));
+  }
   const waiting = () => box.querySelector(":scope > .stroke-wait")?.remove();
 
   const writer = HanziWriter.create(host, char, {
-    width: size, height: size, padding: 8,
+    width: size, height: size, padding: WRITER_PAD,
     /* A demo that plays at once starts from the outline, not the whole
        character shown and faded away again. */
     showCharacter: demo && !opts.hidden && !autoplay,
@@ -488,6 +518,7 @@ function paintCharPanel(){
   if(C.panelKey === key) return;
   C.panelKey = key;
   el.innerHTML = cPanelHTML(c);
+  strokeFaceReady(el.querySelector(".ct-static-glyph"));
   el.querySelector(".ct-i-scroll").scrollTop = 0;
   C.writer = null;
   wordsWithChar(c.h, 6).then(words => {

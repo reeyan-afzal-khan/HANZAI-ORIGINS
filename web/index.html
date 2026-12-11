@@ -18,7 +18,7 @@
 <link rel="icon" href="./icons/icon-192.png?v=logo1" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=logo1" sizes="180x180">
 <title>HANZAI-ORIGINS</title>
-<link rel="stylesheet" href="./styles.css?v=11695ccac940">
+<link rel="stylesheet" href="./styles.css?v=ab426edddc46">
 <!-- The web faces are wanted, not needed: every stack falls through to a
      face the device has. So the request must never hold the page — on a
      phone with a slow or absent connection a blocking stylesheet from
@@ -31,8 +31,8 @@
 <!-- The palettes and the background textures, compiled from themes/ by
      `npm run themes`. Loaded before the stamp below so it can tell a theme
      that still exists from one that has been retired. -->
-<link rel="stylesheet" href="./themes/skins.css?v=11695ccac940">
-<script src="./themes/themes.js?v=11695ccac940"></script>
+<link rel="stylesheet" href="./themes/skins.css?v=ab426edddc46">
+<script src="./themes/themes.js?v=ab426edddc46"></script>
 
 <script>
 /* Stamp the saved theme and texture before first paint, so a light palette
@@ -101,7 +101,7 @@ window.boom = function(what, detail){
    server and the scripts from its cache, and the new page ran on the old
    build's code, which stopped at the first thing it looked for that the page
    no longer had. */
-var PAGE_BUILD = "11695ccac940";
+var PAGE_BUILD = "ab426edddc46";
 /* Updates must not depend on boot.js reaching its final line. A broken old
    app still needs to install the worker that repairs it. */
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
@@ -821,23 +821,38 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
       </div>
     </div>
 
-    <div class="panel" data-setting-section="type" id="settings-type" role="tabpanel" aria-labelledby="settings-tab-type" hidden><h3>Typography</h3>
-      <div class="row"><label for="type-script"><b>Reading script</b></label>
-        <select id="type-script" class="read-appearance-select">
+    <div class="panel" data-setting-section="type" id="settings-type" role="tabpanel" aria-labelledby="settings-tab-type" hidden>
+      <h3>Typography</h3>
+      <div class="row type-row">
+        <div><label for="type-script"><b>Reading script</b></label>
+          <p id="type-script-note">Show books in simplified or traditional characters, or keep each book's own script.</p></div>
+        <select id="type-script" class="read-appearance-select" aria-describedby="type-script-note">
           <option value="simplified">Simplified</option>
           <option value="traditional">Traditional</option>
           <option value="original">Original</option>
         </select>
       </div>
-      <div class="type-preview"><span class="lbl">Live preview</span><div class="type-samples">
-      <div><div class="hz" lang="zh-Hans">永</div><p class="py">yǒng</p><p>Forever</p></div>
-      <div><div class="hz" lang="zh-Hans">水</div><p class="py">shuǐ</p><p>Water</p></div>
-      <div><div class="hz" id="type-script-sample" lang="zh-Hans">书</div><p class="py">shū</p><p>Book</p></div>
-      <div><div class="hz" lang="zh-Hans">人</div><p class="py">rén</p><p>Person</p></div>
-    </div></div>
-      <span class="lbl" style="display:block;margin:15px 0 0">Chinese font</span>
-      <p class="pmeta" style="margin:3px 0 0">Compare clear printed forms and handwriting styles. Arphic KaitiM GB is a printed Kai face with the brush-like shapes of KaiTi. Reading script works with every font. Huiwen Mincho is the type of 1950s books: the characters are simplified, but many keep their older printed shapes, often the traditional ones, such as 内 drawn as 內 and 别 as 別. Device fonts may look different on another device.</p>
-      <div class="fontpick" id="font-zh"></div>
+      <section class="type-fonts" aria-labelledby="type-font-h">
+        <div class="type-head">
+          <b id="type-font-h">Chinese font</b>
+          <p>The typeface for Chinese text throughout the app, including your books.</p>
+        </div>
+        <div class="type-preview" role="group" aria-label="Live preview">
+          <span class="lbl">Live preview</span>
+          <div class="type-samples">
+            <div><div class="hz" lang="zh-Hans">永</div><p class="py">yǒng</p><p>Forever</p></div>
+            <div><div class="hz" lang="zh-Hans">水</div><p class="py">shuǐ</p><p>Water</p></div>
+            <div><div class="hz" id="type-script-sample" lang="zh-Hans">书</div><p class="py">shū</p><p>Book</p></div>
+            <div><div class="hz" lang="zh-Hans">人</div><p class="py">rén</p><p>Person</p></div>
+          </div>
+        </div>
+        <div class="fontpick" id="font-zh" role="group" aria-labelledby="type-font-h"></div>
+        <dl class="type-notes">
+          <div><dt>Stroke order</dt><dd>Animations always use Arphic KaitiM GB, the typeface their strokes were traced from, so they look the same with every font.</dd></div>
+          <div><dt>Huiwen Mincho</dt><dd>Recreates 1950s book type. Characters are simplified, but some keep older printed shapes, such as <span class="hz" lang="zh-Hans">内</span> drawn as <span class="hz" lang="zh-Hant">內</span> and <span class="hz" lang="zh-Hans">别</span> as <span class="hz" lang="zh-Hant">別</span>.</dd></div>
+          <div><dt>Device fonts</dt><dd>System follows your device, and FangSong uses the device's own FangSong where there is one, so both can look different on another device.</dd></div>
+        </dl>
+      </section>
     </div>
 
     <div class="panel" data-setting-section="theme" id="settings-theme" role="tabpanel" aria-labelledby="settings-tab-theme" hidden>
@@ -989,26 +1004,26 @@ try{ if(window.__tex){ var _t = document.getElementById("tex"), _s = document.do
 </dialog>
 <!-- The consent check, before a conversation goes past sensitivity 3. -->
 
-<script src="./js/web-engine.js?v=11695ccac940"></script>
-<script src="./vendor/hanzi-writer.min.js?v=11695ccac940"></script>
-<script src="./js/profile.js?v=11695ccac940"></script>
-<script src="./js/core.js?v=11695ccac940"></script>
-<script src="./js/store.js?v=11695ccac940"></script>
-<script src="./js/study.js?v=11695ccac940"></script>
-<script src="./js/browse.js?v=11695ccac940"></script>
-<script src="./js/tree.js?v=11695ccac940"></script>
-<script src="./js/learning.js?v=11695ccac940"></script>
-<script src="./js/quests.js?v=11695ccac940"></script>
-<script src="./js/radicals.js?v=11695ccac940"></script>
-<script src="./js/navigation.js?v=11695ccac940"></script>
-<script src="./js/epub.js?v=11695ccac940"></script>
-<script src="./vendor/opencc.min.js?v=11695ccac940"></script>
-<script src="./js/segment.js?v=11695ccac940"></script>
-<script src="./js/reader.js?v=11695ccac940"></script>
-<script src="./js/test.js?v=11695ccac940"></script>
-<script src="./js/settings.js?v=11695ccac940"></script>
-<script src="./js/boot.js?v=11695ccac940"></script>
-<script src="./js/native.js?v=11695ccac940"></script>
+<script src="./js/web-engine.js?v=ab426edddc46"></script>
+<script src="./vendor/hanzi-writer.min.js?v=ab426edddc46"></script>
+<script src="./js/profile.js?v=ab426edddc46"></script>
+<script src="./js/core.js?v=ab426edddc46"></script>
+<script src="./js/store.js?v=ab426edddc46"></script>
+<script src="./js/study.js?v=ab426edddc46"></script>
+<script src="./js/browse.js?v=ab426edddc46"></script>
+<script src="./js/tree.js?v=ab426edddc46"></script>
+<script src="./js/learning.js?v=ab426edddc46"></script>
+<script src="./js/quests.js?v=ab426edddc46"></script>
+<script src="./js/radicals.js?v=ab426edddc46"></script>
+<script src="./js/navigation.js?v=ab426edddc46"></script>
+<script src="./js/epub.js?v=ab426edddc46"></script>
+<script src="./vendor/opencc.min.js?v=ab426edddc46"></script>
+<script src="./js/segment.js?v=ab426edddc46"></script>
+<script src="./js/reader.js?v=ab426edddc46"></script>
+<script src="./js/test.js?v=ab426edddc46"></script>
+<script src="./js/settings.js?v=ab426edddc46"></script>
+<script src="./js/boot.js?v=ab426edddc46"></script>
+<script src="./js/native.js?v=ab426edddc46"></script>
 <script>
 /* Everything above has run. Scripts from another build that happened not to
    throw are still the wrong scripts for this page (see heal, in <head>). */
